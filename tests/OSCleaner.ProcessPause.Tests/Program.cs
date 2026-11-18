@@ -29,7 +29,8 @@ try
         if (new System.Security.Principal.WindowsPrincipal(identity).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
         {
             Assert(!eligibility.CanPause && eligibility.BlockReason == "Administrator-elevated applications are protected.", "elevated fixture remains protected");
-            MustReject(() => WindowsProcessPauseLease.Acquire(target.Id, ticks, fixtureExe).Dispose(), "native layer refuses elevated fixture");
+            using var elevatedController = new ProcessPauseController();
+            MustReject(() => elevatedController.Pause(target.Id, ticks, TimeSpan.FromMinutes(1)), "controller refuses elevated fixture");
             Console.WriteLine("SKIP non-elevated native pause scenarios: this runner is elevated. Elevated rejection checks passed; run the complete harness as a standard user.");
             return 2;
         }
