@@ -1,11 +1,11 @@
 # Privacy policy
 
-OSCleaner is a local, portable Windows application. It does not create accounts,
+ForgeSweeper is a local, portable Windows application. It does not create accounts,
 collect telemetry, run analytics or advertising, or send usage data to the project.
 
 ## Data stored on your PC
 
-OSCleaner's own persistent settings and records are kept in the `Data` folder beside the executable:
+ForgeSweeper's own persistent settings and records are kept in the `Data` folder beside the executable:
 
 - cleaning preferences and exclusions;
 - activity history (operation names, timestamps, counts and outcomes);
@@ -14,18 +14,18 @@ OSCleaner's own persistent settings and records are kept in the `Data` folder be
 - per-profile cookie keep lists (site domains you enter);
 - driver recovery exports.
 
-These files stay on the PC unless you choose to export or share them. OSCleaner does
+These files stay on the PC unless you choose to export or share them. ForgeSweeper does
 not upload them. Requested cleaning and maintenance also modify selected browser,
 filesystem or Windows data in their normal locations. Windows components and vendor
 installers can write their own caches and logs.
 
 ## Network access
 
-OSCleaner adds no project telemetry service. Driver update checks use the
+ForgeSweeper adds no project telemetry service. Driver update checks use the
 Windows Update Agent and its configured source; software update checks use the
 installed Windows Package Manager (WinGet) and its configured source. Both are
 started explicitly by you and are subject to Microsoft's and the package source's
-own privacy terms. OSCleaner adds no separate telemetry or update service.
+own privacy terms. ForgeSweeper adds no separate telemetry or update service.
 See the [Microsoft Privacy Statement](https://www.microsoft.com/en-us/privacy/privacystatement).
 
 The portable executable self-extracts bundled .NET/native libraries under the

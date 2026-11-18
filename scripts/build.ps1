@@ -12,7 +12,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
-    throw 'Build OSCleaner on Windows with the .NET 10 SDK.'
+    throw 'Build ForgeSweeper on Windows with the .NET 10 SDK.'
 }
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw 'The .NET 10 SDK is required to build. The published app does not require a separate .NET installation.'
@@ -47,7 +47,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "Publish failed with exit code $LASTEXITCODE."
 }
 
-$stagedExecutable = Join-Path $stagingPath 'OSCleaner.exe'
+$stagedExecutable = Join-Path $stagingPath 'ForgeSweeper.exe'
 $stagedMetadata = Join-Path $stagingPath 'Microsoft.Management.Deployment.winmd'
 foreach ($required in @($stagedExecutable, $stagedMetadata)) {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
@@ -71,7 +71,7 @@ else {
 }
 
 New-Item -ItemType Directory -Path $releasePath -Force | Out-Null
-Copy-Item -LiteralPath $stagedExecutable -Destination (Join-Path $releasePath 'OSCleaner.exe') -Force
+Copy-Item -LiteralPath $stagedExecutable -Destination (Join-Path $releasePath 'ForgeSweeper.exe') -Force
 Copy-Item -LiteralPath $stagedMetadata -Destination (Join-Path $releasePath 'Microsoft.Management.Deployment.winmd') -Force
 
 $certificate = $null
@@ -98,7 +98,7 @@ if ($certificate -and -not $certificate.HasPrivateKey) {
     throw 'The selected signing certificate does not include a private key.'
 }
 if ($certificate) {
-    $signArguments = @{ FilePath = (Join-Path $releasePath 'OSCleaner.exe'); Certificate = $certificate }
+    $signArguments = @{ FilePath = (Join-Path $releasePath 'ForgeSweeper.exe'); Certificate = $certificate }
     if (-not $AllowUntrustedSignature) {
         # Timestamping needs network access; a local development test can omit it.
         $signArguments.TimestampServer = 'http://timestamp.digicert.com'
@@ -109,14 +109,14 @@ if ($certificate) {
     if (-not $trusted -and -not $untrustedButPresent) {
         throw "Signing produced status $($signature.Status): $($signature.StatusMessage)"
     }
-    $verification = Get-AuthenticodeSignature -FilePath (Join-Path $releasePath 'OSCleaner.exe')
+    $verification = Get-AuthenticodeSignature -FilePath (Join-Path $releasePath 'ForgeSweeper.exe')
     Write-Host "Signature: $($verification.Status) ($($certificate.Subject))"
 }
 else {
     Write-Warning 'The portable executable is unsigned. Set OSCLEANER_SIGN_CERT_SHA1 (or OSCLEANER_SIGN_PFX_PATH) to sign release builds; the app warns before elevating an unsigned copy.'
 }
 
-$executable = Get-Item -LiteralPath (Join-Path $releasePath 'OSCleaner.exe')
+$executable = Get-Item -LiteralPath (Join-Path $releasePath 'ForgeSweeper.exe')
 $checksum = Get-FileHash -LiteralPath $executable.FullName -Algorithm SHA256
 if (Test-Path -LiteralPath (Join-Path $releasePath 'Data')) {
     Write-Warning 'dist\win-x64 contains a live Data folder from local use. Do not distribute this folder; use scripts\package.ps1 to create the release archive.'

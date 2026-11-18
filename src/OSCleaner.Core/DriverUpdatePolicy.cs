@@ -27,7 +27,7 @@ public static class DriverUpdatePolicy
             string.IsNullOrWhiteSpace(device.DriverDate) || device.HardwareIds.Count == 0)
             return "Installed-device identity is incomplete. Use Windows or the device manufacturer for this device.";
         if (!Guid.TryParse(device.ClassGuid, out var classId) || !PeripheralClasses.Contains(classId))
-            return "This device class requires Windows or manufacturer-managed installation. OSCleaner limits changes to supported peripherals.";
+            return "This device class requires Windows or manufacturer-managed installation. ForgeSweeper limits changes to supported peripherals.";
         if (requireStarted && !device.IsStarted) return "The device is not in a known, started state. Resolve its device status first.";
         if (!IsOemInf(device.InfName)) return "A recoverable third-party OEM driver package is required; inbox or unknown drivers are not changed.";
         if (string.IsNullOrWhiteSpace(device.ServiceName) || device.ServiceStart != 3 || device.HasBootFlags != false)

@@ -51,7 +51,7 @@ public sealed class WindowsDriverBackend : IDriverUpdateBackend
         try
         {
             try { acquired = mutex.WaitOne(0); } catch (AbandonedMutexException) { acquired = true; }
-            if (!acquired) throw new InvalidOperationException("Another OSCleaner maintenance operation is running. Wait for it to finish.");
+            if (!acquired) throw new InvalidOperationException("Another ForgeSweeper maintenance operation is running. Wait for it to finish.");
             foreach (var name in new[] { "dism", "dismhost", "sfc", "pnputil" })
             {
                 var processes = Process.GetProcessesByName(name);

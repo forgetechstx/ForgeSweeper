@@ -57,7 +57,7 @@ public partial class MainWindow : Window
         Closing += (_, e) =>
         {
             if (_pauseActionBusy) { _closeRequestedDuringPause = true; e.Cancel = true; StatusText.Text = "Finishing the app action and resuming paused processes. Close again in a moment."; return; }
-            if (_busy) { _cancellation?.Cancel(); e.Cancel = true; StatusText.Text = _recycleBusy ? "Waiting for Windows to finish the Recycle Bin request. Completed deletions cannot be undone; close again afterward." : _softwareBusy ? "Waiting for the active software operation to finish. An installer already started must finish; close again afterward." : _driverBusy ? "Waiting for the active Windows driver operation to finish. Close again afterward." : _repairBusy ? "Windows is still working. OSCleaner will skip remaining checks; close again after the current command finishes." : "Stopping the current operation. Close again once it finishes."; return; }
+            if (_busy) { _cancellation?.Cancel(); e.Cancel = true; StatusText.Text = _recycleBusy ? "Waiting for Windows to finish the Recycle Bin request. Completed deletions cannot be undone; close again afterward." : _softwareBusy ? "Waiting for the active software operation to finish. An installer already started must finish; close again afterward." : _driverBusy ? "Waiting for the active Windows driver operation to finish. Close again afterward." : _repairBusy ? "Windows is still working. ForgeSweeper will skip remaining checks; close again after the current command finishes." : "Stopping the current operation. Close again once it finishes."; return; }
             // Only release pauses when the window is actually closing. A cancelled close
             // must leave the user's pauses in place.
             ReleasePausesForSessionChange();
@@ -181,7 +181,7 @@ public partial class MainWindow : Window
         BeginActivity(operation, trigger);
         try { await action(_cancellation.Token); }
         catch (OperationCanceledException) { SetActivityResult("Cancelled", "Stopped; completed changes may remain. Review the operation report."); StatusText.Text = "Operation cancelled."; }
-        catch (Exception ex) { SetActivityResult("Failed / review required", "Operation did not finish normally. Inspect its page and any saved report before retrying."); StatusText.Text = "Operation could not finish: " + ex.Message; MessageBox.Show(this, ex.Message, "OSCleaner", MessageBoxButton.OK, MessageBoxImage.Information); }
+        catch (Exception ex) { SetActivityResult("Failed / review required", "Operation did not finish normally. Inspect its page and any saved report before retrying."); StatusText.Text = "Operation could not finish: " + ex.Message; MessageBox.Show(this, ex.Message, "ForgeSweeper", MessageBoxButton.OK, MessageBoxImage.Information); }
         finally { FinishActivity(); _cancellation.Dispose(); _cancellation = null; SetBusy(false); }
     }
 
@@ -256,7 +256,7 @@ public partial class MainWindow : Window
     private async void ExportClick(object sender, RoutedEventArgs e)
     {
         if (_scan is null && _lastCleanup is null) return;
-        var dialog = new SaveFileDialog { Title = "Export cleanup report", Filter = "JSON report (*.json)|*.json", FileName = $"OSCleaner-{DateTime.Now:yyyyMMdd-HHmmss}.json" };
+        var dialog = new SaveFileDialog { Title = "Export cleanup report", Filter = "JSON report (*.json)|*.json", FileName = $"ForgeSweeper-{DateTime.Now:yyyyMMdd-HHmmss}.json" };
         _dialogOpen = true;
         try { if (dialog.ShowDialog(this) != true) return; }
         finally { _dialogOpen = false; }
@@ -395,7 +395,7 @@ public partial class MainWindow : Window
         var autoClean = ScheduleEnabled.IsChecked == true && ScheduleAction.SelectedIndex == 1;
         if (autoClean && (!_preferences.ScheduleEnabled || !_preferences.AutoClean))
         {
-            if (!Confirm("Enable unattended daily cleaning while OSCleaner is open?\n\nOnly default cache categories will be permanently deleted after the scheduled scan. Your exclusions and minimum age apply. A report will be saved beside the app. Privacy categories will not be included.", "Enable scheduled cleaning")) return;
+            if (!Confirm("Enable unattended daily cleaning while ForgeSweeper is open?\n\nOnly default cache categories will be permanently deleted after the scheduled scan. Your exclusions and minimum age apply. A report will be saved beside the app. Privacy categories will not be included.", "Enable scheduled cleaning")) return;
         }
         var preferences = new Preferences
         {

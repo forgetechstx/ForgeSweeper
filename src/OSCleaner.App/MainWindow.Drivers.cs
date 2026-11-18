@@ -25,7 +25,7 @@ public partial class MainWindow
         if (_driverWorkspace)
         {
             foreach (var button in MainNavigation.Children.OfType<Button>()) button.IsEnabled = button.Tag?.ToString() == "Drivers";
-            Title = "OSCleaner · Driver workspace";
+            Title = "ForgeSweeper · Driver workspace";
             Loaded += (_, _) => Navigate(DriverNav, new RoutedEventArgs());
         }
         UpdateDriverButtons();

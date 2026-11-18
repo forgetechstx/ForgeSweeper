@@ -89,7 +89,7 @@ public partial class MainWindow
     private void RecycleExportClick(object sender, RoutedEventArgs e)
     {
         if (_busy || _recycleResult is null) return;
-        var dialog = new Microsoft.Win32.SaveFileDialog { Title = "Export Recycle Bin result", Filter = "JSON report (*.json)|*.json", FileName = "OSCleaner-recycle-bin.json" };
+        var dialog = new Microsoft.Win32.SaveFileDialog { Title = "Export Recycle Bin result", Filter = "JSON report (*.json)|*.json", FileName = "ForgeSweeper-recycle-bin.json" };
         _dialogOpen = true;
         try { if (dialog.ShowDialog(this) == true) File.WriteAllText(dialog.FileName, JsonSerializer.Serialize(_recycleResult, JsonOptions)); }
         catch (Exception ex) { RecycleResultText.Text = "Export failed: " + ex.Message; }

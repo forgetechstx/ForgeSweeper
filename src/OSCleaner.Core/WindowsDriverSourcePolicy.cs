@@ -15,7 +15,7 @@ internal static class WindowsDriverSourcePolicy
     private const string PolicyRoot = @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate";
     private const string MdmRoot = @"SOFTWARE\Microsoft\PolicyManager\current\device\Update";
     private const string ResolvedRoot = @"SOFTWARE\Microsoft\WindowsUpdate\UpdatePolicy\PolicyState";
-    private const string RoutingGuidance = "Driver installation remains blocked in OSCleaner because the effective driver source cannot be established from this state. Review driver updates in Windows Update > Advanced options > Optional updates, or use your organization's update workflow. OSCleaner did not change Windows Update settings.";
+    private const string RoutingGuidance = "Driver installation remains blocked in ForgeSweeper because the effective driver source cannot be established from this state. Review driver updates in Windows Update > Advanced options > Optional updates, or use your organization's update workflow. ForgeSweeper did not change Windows Update settings.";
     private static readonly string[] Flags =
     ["UseUpdateClassPolicySource", "IsWUfBConfigured", "IsWUfBDualScanActive", "IsDeferralIsActive"];
     private static readonly string[] Categories =
@@ -114,12 +114,12 @@ internal static class WindowsDriverSourcePolicy
             throw new InvalidOperationException("Windows Update source policy is incomplete or unfamiliar. Driver installation is blocked.");
         foreach (var name in new[] { "GroupPolicy", "GroupPolicyAU", "MdmUpdate" })
             if (state[name] is not ("absent" or "empty"))
-                throw new InvalidOperationException($"Windows Update policy at {name} is configured or unreadable. Use Windows or your organization's driver workflow; OSCleaner cannot prove the effective driver source.");
+                throw new InvalidOperationException($"Windows Update policy at {name} is configured or unreadable. Use Windows or your organization's driver workflow; ForgeSweeper cannot prove the effective driver source.");
         if (state["Resolved"] is not ("absent" or "present") || state["UnknownRouting"] != "absent")
             throw new InvalidOperationException("Windows Update has unreadable or unfamiliar resolved routing. Driver installation is blocked.");
         foreach (var name in Flags)
             if (state[name] is not ("absent" or "dword:0"))
-                throw new InvalidOperationException($"Windows Update routing flag {name} = {Describe(state[name])} at HKLM\\{ResolvedRoot} is outside OSCleaner's supported clear policy state. " +
+                throw new InvalidOperationException($"Windows Update routing flag {name} = {Describe(state[name])} at HKLM\\{ResolvedRoot} is outside ForgeSweeper's supported clear policy state. " +
                     $"Resolved driver category: {Categories[0]} = {Describe(state[Categories[0]])}. " + RoutingGuidance);
         foreach (var name in Categories)
             if (state[name] != "absent")
@@ -150,7 +150,7 @@ internal static class WindowsDriverSourcePolicy
     internal static string BindSource(string serviceMaterial, bool managed, string policyFingerprint)
     {
         if (managed)
-            throw new InvalidOperationException("The default Windows Update service is managed. OSCleaner cannot establish per-category driver authority; use Windows or your organization's driver workflow.");
+            throw new InvalidOperationException("The default Windows Update service is managed. ForgeSweeper cannot establish per-category driver authority; use Windows or your organization's driver workflow.");
         if (string.IsNullOrWhiteSpace(serviceMaterial) || policyFingerprint is null || policyFingerprint.Length != 64 || !policyFingerprint.All(Uri.IsHexDigit))
             throw new InvalidOperationException("The unmanaged driver source has incomplete policy evidence. Driver installation is blocked.");
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(serviceMaterial + "\npolicy:" + policyFingerprint)));

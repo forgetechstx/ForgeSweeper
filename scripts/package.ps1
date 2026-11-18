@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $releasePath = Join-Path $projectRoot 'dist\win-x64'
-$executable = Join-Path $releasePath 'OSCleaner.exe'
+$executable = Join-Path $releasePath 'ForgeSweeper.exe'
 $metadata = Join-Path $releasePath 'Microsoft.Management.Deployment.winmd'
 
 foreach ($required in @($executable, $metadata)) {
@@ -20,7 +20,7 @@ foreach ($required in @($executable, $metadata)) {
 [xml]$project = Get-Content -LiteralPath (Join-Path $projectRoot 'src\OSCleaner.App\OSCleaner.App.csproj')
 $version = [string]$project.Project.PropertyGroup.Version
 if ([string]::IsNullOrWhiteSpace($version)) { throw 'The app project does not declare a version.' }
-$archiveName = "OSCleaner-$version-win-x64.zip"
+$archiveName = "ForgeSweeper-$version-win-x64.zip"
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $outputDirectory = Join-Path $projectRoot 'dist'
 }
@@ -32,19 +32,19 @@ $archivePath = Join-Path $outputDirectory $archiveName
 $staging = Join-Path $projectRoot ('artifacts\package\' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $staging -Force | Out-Null
 try {
-    Copy-Item -LiteralPath $executable -Destination (Join-Path $staging 'OSCleaner.exe')
+    Copy-Item -LiteralPath $executable -Destination (Join-Path $staging 'ForgeSweeper.exe')
     Copy-Item -LiteralPath $metadata -Destination (Join-Path $staging 'Microsoft.Management.Deployment.winmd')
     Copy-Item -LiteralPath (Join-Path $projectRoot 'scripts\Unblock-Portable.ps1') -Destination (Join-Path $staging 'Unblock-Portable.ps1')
     $readme = @"
-OSCleaner $version - portable Windows build
+ForgeSweeper $version - portable Windows build
 
 If Windows shows "Windows protected your PC" or an "Open File - Security
-Warning" when starting OSCleaner.exe, the file carries the Mark of the Web
+Warning" when starting ForgeSweeper.exe, the file carries the Mark of the Web
 because it was downloaded. This build is not signed by a certificate with
 SmartScreen reputation.
 
 Options:
-  1. Right-click OSCleaner.exe -> Properties -> Unblock, then run it again.
+  1. Right-click ForgeSweeper.exe -> Properties -> Unblock, then run it again.
   2. Or run: powershell -NoProfile -ExecutionPolicy Bypass -File Unblock-Portable.ps1
   3. In the SmartScreen dialog, choose More info -> Run anyway.
 

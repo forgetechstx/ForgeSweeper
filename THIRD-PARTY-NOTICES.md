@@ -1,6 +1,6 @@
 # Third-party notices
 
-OSCleaner bundles or references the following third-party components. They are
+ForgeSweeper bundles or references the following third-party components. They are
 distributed under their respective licenses; this file does not change those
 licenses.
 
@@ -17,5 +17,5 @@ The portable executable also contains Microsoft's .NET single-file host and WPF
 native libraries. Their license texts are available from the respective Microsoft
 distribution packages.
 
-OSCleaner itself is released under the MIT License; see `LICENSE`. The notices above
+ForgeSweeper itself is released under the MIT License; see `LICENSE`. The notices above
 cover the bundled third-party components and do not change their licenses.

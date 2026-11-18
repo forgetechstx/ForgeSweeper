@@ -25,7 +25,7 @@ public partial class MainWindow
         if (_repairWorkspace)
         {
             foreach (var button in MainNavigation.Children.OfType<Button>()) button.IsEnabled = button.Tag?.ToString() == "Repair";
-            Title = "OSCleaner · Repair workspace";
+            Title = "ForgeSweeper · Repair workspace";
             Loaded += (_, _) => Navigate(RepairNav, new RoutedEventArgs());
         }
         UpdateRepairButtons();
@@ -167,7 +167,7 @@ public partial class MainWindow
         var command = RepairCatalog.Get(operation);
         var message = $"Run this Windows repair?\n\n{command.DisplayCommand}\n\nDiagnostic finding: {row.Result.Assessment.Summary}\n\n{command.Description}\n\n" +
             (row.Result.Assessment.Finding == RepairFinding.NeedsReview ? "The app could not interpret the result. Confirm only after reviewing the Windows output.\n\n" : "") +
-            "Windows may replace system components or protected files. Save your work and have a current backup. This app provides no automatic undo or restore point. A restart may be required; OSCleaner will not restart Windows.\n\n" +
+            "Windows may replace system components or protected files. Save your work and have a current backup. This app provides no automatic undo or restore point. A restart may be required; ForgeSweeper will not restart Windows.\n\n" +
             "Once started, this command will be allowed to finish. Review the result and run diagnostics again afterward.";
         if (!Confirm(message, "Review system repair")) return;
         if (_busy) return;

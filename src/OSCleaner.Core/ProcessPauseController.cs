@@ -27,7 +27,7 @@ public sealed class ProcessPauseController : IDisposable
         _expiryThread = new Thread(WatchExpirations)
         {
             IsBackground = true,
-            Name = "OSCleaner pause expiry"
+            Name = "ForgeSweeper pause expiry"
         };
         _expiryThread.Start();
     }

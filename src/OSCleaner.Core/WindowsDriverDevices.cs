@@ -69,7 +69,7 @@ public static class WindowsDriverDevices
             if (reason is not null) return Review(reason);
 
             // Native confirmation is intentional. Supplying NeedReboot keeps restart
-            // control with OSCleaner so the result can be saved before the user restarts.
+            // control with ForgeSweeper so the result can be saved before the user restarts.
             var succeeded = DiRollbackDriver(set, ref data, parentWindow, 0, out var reboot);
             if (succeeded)
                 return new(DriverActionStatus.Succeeded, 0, reboot,
@@ -86,7 +86,7 @@ public static class WindowsDriverDevices
     internal static void AssertMutationEnvironment()
     {
         if (!OperatingSystem.IsWindows() || RuntimeInformation.OSArchitecture != Architecture.X64 || RuntimeInformation.ProcessArchitecture != Architecture.X64)
-            throw new PlatformNotSupportedException("Driver changes require native x64 Windows and the x64 OSCleaner executable.");
+            throw new PlatformNotSupportedException("Driver changes require native x64 Windows and the x64 ForgeSweeper executable.");
         var readiness = new WindowsSystemRepairHost().Inspect();
         if (!readiness.IsElevated) throw new UnauthorizedAccessException("Open the administrator workspace before changing drivers.");
         if (readiness.RestartPending != false)

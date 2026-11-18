@@ -15,7 +15,7 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw 'The .NET 1
 $version = [string]$project.Project.PropertyGroup.Version
 if ([string]::IsNullOrWhiteSpace($version)) { throw 'The app project does not declare a version.' }
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
-    $OutputPath = Join-Path $projectRoot "dist\OSCleaner-$version-sbom.cdx.json"
+    $OutputPath = Join-Path $projectRoot "dist\ForgeSweeper-$version-sbom.cdx.json"
 }
 New-Item -ItemType Directory -Path (Split-Path -Parent $OutputPath) -Force | Out-Null
 
@@ -53,8 +53,8 @@ $bom = [ordered]@{
     version = 1
     metadata = [ordered]@{
         timestamp = (Get-Date).ToUniversalTime().ToString('o')
-        tools = @([ordered]@{ vendor = 'OSCleaner'; name = 'New-Sbom.ps1'; version = '1' })
-        component = [ordered]@{ type = 'application'; name = 'OSCleaner'; version = $version }
+        tools = @([ordered]@{ vendor = 'ForgeSweeper'; name = 'New-Sbom.ps1'; version = '1' })
+        component = [ordered]@{ type = 'application'; name = 'ForgeSweeper'; version = $version }
     }
     components = @($components.Values | Sort-Object { $_.name })
 }

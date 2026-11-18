@@ -4,7 +4,7 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
-    throw 'Generate the OCS icon on Windows; the renderer uses System.Drawing.'
+    throw 'Generate the ForgeSweeper icon on Windows; the renderer uses System.Drawing.'
 }
 Add-Type -AssemblyName System.Drawing
 
@@ -13,7 +13,7 @@ $assetFolder = Join-Path $projectRoot 'src\OSCleaner.App\Assets'
 $previewFolder = Join-Path $projectRoot 'artifacts\icon-preview'
 [IO.Directory]::CreateDirectory($assetFolder) | Out-Null
 [IO.Directory]::CreateDirectory($previewFolder) | Out-Null
-$iconPath = Join-Path $assetFolder 'OCS.ico'
+$iconPath = Join-Path $assetFolder 'ForgeSweeper.ico'
 
 function New-RoundedTilePath {
     param([single]$X, [single]$Y, [single]$Width, [single]$Height, [single]$Radius)
@@ -49,13 +49,13 @@ function New-IconBitmap {
 
         if ($Size -le 20) {
             # At small shell sizes, deliberately hinted three-by-five glyphs
-            # preserve all three letters instead of shrinking fine font detail.
-            $patterns = @('111101101101111', '111100100100111', '111100111001111')
+            # preserve both letters instead of shrinking fine font detail.
+            $patterns = @('111100110100100', '111100111001111')
             $unit = 256.0 / $Size
-            $left = [Math]::Floor(($Size - 11) / 2.0) * $unit
+            $left = [Math]::Floor(($Size - 7) / 2.0) * $unit
             $top = [Math]::Floor(($Size - 5) / 2.0) * $unit
             $graphics.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::None
-            for ($letter = 0; $letter -lt 3; $letter++) {
+            for ($letter = 0; $letter -lt 2; $letter++) {
                 for ($row = 0; $row -lt 5; $row++) {
                     for ($column = 0; $column -lt 3; $column++) {
                         if ($patterns[$letter][$row * 3 + $column] -eq '1') {
@@ -67,7 +67,7 @@ function New-IconBitmap {
             }
         }
         else {
-            $letters.AddString('OCS', $family, [int][Drawing.FontStyle]::Bold, 100,
+            $letters.AddString('FS', $family, [int][Drawing.FontStyle]::Bold, 100,
                 [Drawing.PointF]::new(0, 0), [Drawing.StringFormat]::GenericTypographic)
             $bounds = $letters.GetBounds()
             $scale = [Math]::Min(196.0 / $bounds.Width, 84.0 / $bounds.Height)
@@ -114,7 +114,7 @@ foreach ($size in $sizes) {
     try {
         $bitmap.Save($memory, [Drawing.Imaging.ImageFormat]::Png)
         $frames.Add($memory.ToArray())
-        $bitmap.Save((Join-Path $previewFolder "OCS-$size.png"), [Drawing.Imaging.ImageFormat]::Png)
+        $bitmap.Save((Join-Path $previewFolder "ForgeSweeper-$size.png"), [Drawing.Imaging.ImageFormat]::Png)
     }
     finally { $memory.Dispose(); $bitmap.Dispose() }
 }
@@ -139,7 +139,7 @@ try {
 finally { $writer.Dispose(); $output.Dispose() }
 
 $preview = New-IconBitmap 512
-try { $preview.Save((Join-Path $previewFolder 'OCS-preview.png'), [Drawing.Imaging.ImageFormat]::Png) }
+try { $preview.Save((Join-Path $previewFolder 'ForgeSweeper-preview.png'), [Drawing.Imaging.ImageFormat]::Png) }
 finally { $preview.Dispose() }
 Write-Host "Application icon: $iconPath"
-Write-Host "Preview: $(Join-Path $previewFolder 'OCS-preview.png')"
+Write-Host "Preview: $(Join-Path $previewFolder 'ForgeSweeper-preview.png')"

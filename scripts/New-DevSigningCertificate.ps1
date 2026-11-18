@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Subject = 'CN=OSCleaner Development Test',
+    [string]$Subject = 'CN=ForgeSweeper Development Test',
     [int]$Days = 30,
     [string]$OutPfx = ''
 )

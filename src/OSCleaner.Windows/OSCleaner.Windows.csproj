@@ -13,7 +13,7 @@
     <Content Include="$(PkgMicrosoft_WindowsPackageManager_ComInterop)/bin/win-x64/native/static/Microsoft.Management.Deployment.dll"
              Link="Microsoft.Management.Deployment.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- The unpackaged WinRT marshaler requires physical metadata beside the
-         executable. Also embed it so copying just OSCleaner.exe can restore it. -->
+         executable. Also embed it so copying just ForgeSweeper.exe can restore it. -->
     <Content Include="$(PkgMicrosoft_WindowsPackageManager_ComInterop)/lib/uap10.0/Microsoft.Management.Deployment.winmd"
              Link="Microsoft.Management.Deployment.winmd" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <EmbeddedResource Include="$(PkgMicrosoft_WindowsPackageManager_ComInterop)/lib/uap10.0/Microsoft.Management.Deployment.winmd"

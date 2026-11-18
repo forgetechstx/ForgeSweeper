@@ -18,6 +18,9 @@ var children = new List<Process>();
 var checks = 0;
 try
 {
+    foreach (var name in new[] { "ForgeSweeper", "forgesweeper.Helper", "OSCleaner", "oscleaner.Helper", "explorer" })
+        Assert(ProcessControlPolicy.IsProtectedProcessName(name), "protected current, legacy and OS name: " + name);
+    Assert(!ProcessControlPolicy.IsProtectedProcessName("PauseTestWorker"), "ordinary fixture name remains eligible for remaining policy checks");
     var heartbeat = Path.Combine(fixtureFolder, "heartbeat.bin");
     var target = Spawn("heartbeat", heartbeat);
     Until(() => File.Exists(heartbeat) && new FileInfo(heartbeat).Length == 8, "fixture starts");

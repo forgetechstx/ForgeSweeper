@@ -10,7 +10,7 @@ namespace OSCleaner.Core;
 public static class WindowsDriverUpdates
 {
     private const string Criteria = "Type='Driver' and IsInstalled=0 and IsHidden=0 and DeploymentAction='Installation'";
-    private const string ClientId = "OSCleaner.Portable.DriverReview";
+    private const string ClientId = "ForgeSweeper.Portable.DriverReview";
     private const int MaximumUpdates = 4096;
     private const int MaximumEntries = 4096;
     private const int FailureHResult = unchecked((int)0x80004005);
@@ -67,7 +67,7 @@ public static class WindowsDriverUpdates
             SourceBlockReason = blockReason,
             Offers = verified ? result.Offers : result.Offers.Select(o => o with { SourceIdentity = "" }).ToArray(),
             Notices = verified ? result.Notices : result.Notices.Concat([
-                "Driver results are informational; installation in OSCleaner is unavailable because the source could not be verified. " + blockReason]).ToArray()
+                "Driver results are informational; installation in ForgeSweeper is unavailable because the source could not be verified. " + blockReason]).ToArray()
         };
 
         (string Identity, string Description) InspectSource()
@@ -206,7 +206,7 @@ public static class WindowsDriverUpdates
                 Int(Get(update, "DeploymentAction"), "deployment action") != 1)
                 throw new InvalidOperationException("The result is not an available driver installation.");
             if (Bool(Get(update, "IsBeta"), "beta state"))
-                throw new InvalidOperationException("Pre-release driver updates require review outside OSCleaner.");
+                throw new InvalidOperationException("Pre-release driver updates require review outside ForgeSweeper.");
 
             // Query the documented newer interface. Never fall back to the arbitrary default
             // DriverHardwareID on IWindowsDriverUpdate when the full entries are unavailable.
@@ -345,7 +345,7 @@ public static class WindowsDriverUpdates
             catch (Exception ex) when (Operational(ex))
             {
                 _downloadSucceeded = false;
-                return new(DriverActionStatus.Failed, ErrorCode(ex), false, $"The driver download could not be confirmed. Nothing was installed by OSCleaner. {Describe(ex)}");
+                return new(DriverActionStatus.Failed, ErrorCode(ex), false, $"The driver download could not be confirmed. Nothing was installed by ForgeSweeper. {Describe(ex)}");
             }
         }
 
@@ -447,7 +447,7 @@ public static class WindowsDriverUpdates
             : code == 4 || itemCode == 4 || hr < 0 || itemHr < 0 ? DriverActionStatus.Failed
             : DriverActionStatus.NeedsReview;
         var detail = $"Windows Update {(installation ? "installation" : "download")}: operation result {code}, HRESULT 0x{hr:X8}; package result {itemCode}, HRESULT 0x{itemHr:X8}.";
-        if (restart) detail += " Windows reports that a restart is required; OSCleaner has not restarted Windows.";
+        if (restart) detail += " Windows reports that a restart is required; ForgeSweeper has not restarted Windows.";
         return new(status, itemHr < 0 ? itemHr : hr, restart, detail);
     }
 

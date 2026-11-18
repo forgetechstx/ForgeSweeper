@@ -462,6 +462,6 @@ public static class BrowserPrivacySql
     private static bool IsInternalTable(string name) => name is "sqlite_sequence" or "sqlite_stat1" or "sqlite_stat2" or "sqlite_stat3" or "sqlite_stat4";
     private static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"") + "\"";
     private static NotSupportedException Unsupported(string reason) =>
-        new($"{reason}. This browser database was skipped; use the browser's own Clear browsing data command or update OSCleaner.");
+        new($"{reason}. This browser database was skipped; use the browser's own Clear browsing data command or update ForgeSweeper.");
     private sealed record Schema(int Version, string Fingerprint, Dictionary<string, string[]> Tables);
 }

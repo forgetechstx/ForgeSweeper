@@ -36,7 +36,7 @@ public sealed class WindowsSystemRepairHost : ISystemRepairHost
         try { elevated = ReadElevation(); }
         catch (Exception error) { notices.Add("Administrator token status could not be read: " + error.Message); }
         if (RuntimeInformation.OSArchitecture != Architecture.X64 || RuntimeInformation.ProcessArchitecture != Architecture.X64)
-            notices.Add("Repair execution requires native x64 Windows and the x64 OSCleaner executable.");
+            notices.Add("Repair execution requires native x64 Windows and the x64 ForgeSweeper executable.");
 
         long? freeBytes = null;
         try { freeBytes = new DriveInfo(Path.GetPathRoot(GetTrustedSystemDirectory())!).AvailableFreeSpace; }
@@ -69,14 +69,14 @@ public sealed class WindowsSystemRepairHost : ISystemRepairHost
             var command = RepairCatalog.Get(operation);
             if (!OperatingSystem.IsWindows() || RuntimeInformation.OSArchitecture != Architecture.X64 ||
                 RuntimeInformation.ProcessArchitecture != Architecture.X64)
-                throw new PlatformNotSupportedException("Repair execution requires native x64 Windows and the x64 OSCleaner executable.");
+                throw new PlatformNotSupportedException("Repair execution requires native x64 Windows and the x64 ForgeSweeper executable.");
             if (!ReadElevation())
-                throw new UnauthorizedAccessException("Open OSCleaner as administrator before running Windows diagnostics or repairs.");
+                throw new UnauthorizedAccessException("Open ForgeSweeper as administrator before running Windows diagnostics or repairs.");
 
             mutex = new Mutex(false, RepairMutexName);
             try { ownsMutex = mutex.WaitOne(0); }
             catch (AbandonedMutexException) { ownsMutex = true; }
-            if (!ownsMutex) throw new InvalidOperationException("Another OSCleaner instance is already running a Windows repair tool.");
+            if (!ownsMutex) throw new InvalidOperationException("Another ForgeSweeper instance is already running a Windows repair tool.");
 
             // A previous owner can disappear while its Windows child keeps running.
             // An abandoned mutex therefore never bypasses this independent check.
@@ -112,7 +112,7 @@ public sealed class WindowsSystemRepairHost : ISystemRepairHost
             if (command.ChangesSystem)
             {
                 ReportSafely(progress, new(operation, "Creating a Windows system restore point…"));
-                var restoreError = new WindowsSystemRestore().TryCreate("OSCleaner: " + command.Name);
+                var restoreError = new WindowsSystemRestore().TryCreate("ForgeSweeper: " + command.Name);
                 restoreNote = restoreError is null
                     ? "A Windows system restore point was created before this operation."
                     : "A system restore point could not be created: " + restoreError + " The repair may not be reversible.";

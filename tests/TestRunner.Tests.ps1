@@ -10,7 +10,7 @@ Copy-Item -LiteralPath $runner -Destination $copy
 $solutionXml = @'
 <Solution>
   <Folder Name="/tests/">
-    <Project Path="tests/OSCleaner.Missing.Tests/OSCleaner.Missing.Tests.csproj" />
+    <Project Path="tests/ForgeSweeper.Missing.Tests/ForgeSweeper.Missing.Tests.csproj" />
   </Folder>
 </Solution>
 '@

@@ -140,7 +140,7 @@ public sealed class CleanupEngine
         if (!acquired)
         {
             cleanupMutex?.Dispose();
-            return new(selected.Select(path => new CleanupItemResult(path, 0, "Skipped", "Another OSCleaner copy is already cleaning files.")).ToArray(), started, DateTime.UtcNow);
+            return new(selected.Select(path => new CleanupItemResult(path, 0, "Skipped", "Another ForgeSweeper copy is already cleaning files.")).ToArray(), started, DateTime.UtcNow);
         }
         var targets = options.Targets.ToDictionary(t => t.Id, StringComparer.Ordinal);
         // Merge the scan-time and clean-time process identities once per category

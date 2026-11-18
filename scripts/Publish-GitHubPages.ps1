@@ -30,7 +30,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'git init failed.' }
     & git -C $working -c "user.name=$CommitName" -c "user.email=$CommitEmail" add -A
     if ($LASTEXITCODE -ne 0) { throw 'git add failed.' }
-    & git -C $working -c "user.name=$CommitName" -c "user.email=$CommitEmail" commit --quiet -m "Publish OSCleaner site"
+    & git -C $working -c "user.name=$CommitName" -c "user.email=$CommitEmail" commit --quiet -m "Publish ForgeSweeper site"
     if ($LASTEXITCODE -ne 0) { throw 'git commit failed.' }
     & git -C $working remote add origin $RepositoryUrl
     if ($LASTEXITCODE -ne 0) { throw 'git remote add failed.' }

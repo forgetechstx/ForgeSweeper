@@ -26,7 +26,7 @@ public static class ProcessControlPolicy
     // leaving system, security, development-host and remote-access dependencies running.
     private static readonly HashSet<string> ProtectedNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        "OSCleaner", "System", "Registry", "Idle", "Memory Compression", "Secure System",
+        "OSCleaner", "ForgeSweeper", "System", "Registry", "Idle", "Memory Compression", "Secure System",
         "explorer", "dwm", "winlogon", "wininit", "csrss", "smss", "lsass", "lsaiso",
         "services", "svchost", "fontdrvhost", "sihost", "taskhostw", "runtimebroker",
         "shellexperiencehost", "startmenuexperiencehost", "searchhost", "searchindexer",
@@ -65,10 +65,15 @@ public static class ProcessControlPolicy
         "\\Codex\\", "\\ChatGPT\\"
     ];
 
+    // Retain legacy names so old and renamed copies cannot pause each other.
+    internal static bool IsProtectedProcessName(string name) => ProtectedNames.Contains(name) ||
+        name.StartsWith("OSCleaner", StringComparison.OrdinalIgnoreCase) ||
+        name.StartsWith("ForgeSweeper", StringComparison.OrdinalIgnoreCase);
+
     public static ProcessControlEligibility Inspect(int pid, long? expectedStartTimeUtcTicks = null) => InspectCore(pid, expectedStartTimeUtcTicks, () => AncestorIdentities.Value, GetServiceProcessIds);
 
     // Captured on first use (application start), so a later PID reuse cannot make an
-    // unrelated process look like the process that launched OSCleaner.
+    // unrelated process look like the process that launched ForgeSweeper.
     private static readonly Lazy<HashSet<(int Pid, long Ticks)>> AncestorIdentities = new(GetAncestorIdentities);
 
     internal static Func<int, long?, ProcessControlEligibility> MonitorInspector()
@@ -83,7 +88,7 @@ public static class ProcessControlPolicy
         var result = new ProcessControlEligibility(pid, "Process " + pid, "", 0, false, null);
         ProcessControlEligibility Block(string reason) => result with { CanPause = false, BlockReason = reason };
         if (!OperatingSystem.IsWindows()) return Block("App pausing is available only on Windows.");
-        if (pid <= 4 || pid == Environment.ProcessId) return Block("Windows and OSCleaner must remain running.");
+        if (pid <= 4 || pid == Environment.ProcessId) return Block("Windows and ForgeSweeper must remain running.");
         try
         {
             using var process = OpenProcess(QueryLimitedInformation | Synchronize, false, (uint)pid);
@@ -99,8 +104,8 @@ public static class ProcessControlPolicy
 
             if (expectedStartTimeUtcTicks.HasValue && expectedStartTimeUtcTicks.Value != startedTicks)
                 return Block("This process has changed since it was listed. Refresh the monitor.");
-            if (ProtectedNames.Contains(result.Name) || result.Name.StartsWith("OSCleaner", StringComparison.OrdinalIgnoreCase))
-                return Block("This system, security, remote-access or OSCleaner dependency is protected.");
+            if (IsProtectedProcessName(result.Name))
+                return Block("This system, security, remote-access or ForgeSweeper dependency is protected.");
             // A renamed copy keeps its original image name/version metadata. That is a
             // heuristic, but it catches the trivial "copy pwsh.exe to foo.exe" bypass.
             if (HasProtectedImageIdentity(executable))
@@ -111,7 +116,7 @@ public static class ProcessControlPolicy
                 ProtectedPathFragments.Any(fragment => executable.Contains(fragment, StringComparison.OrdinalIgnoreCase)))
                 return Block("Windows, security and remote-access components are protected.");
             if (string.Equals(executable, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
-                return Block("Other copies of OSCleaner and its helpers must remain running.");
+                return Block("Other copies of ForgeSweeper and its helpers must remain running.");
             if (!IsProcessCritical(process, out var critical)) ThrowLastError();
             if (critical) return Block("Windows identifies this as a critical process.");
             if (!GetProcessInformation(process, 7, out var protection, sizeof(uint))) ThrowLastError();
@@ -139,7 +144,7 @@ public static class ProcessControlPolicy
                     return Block("This process is not part of an interactive desktop logon.");
             }
             if (ancestors().Any(a => a.Pid == pid && (a.Ticks == 0 || a.Ticks == startedTicks)))
-                return Block("This process started OSCleaner and must remain running.");
+                return Block("This process started ForgeSweeper and must remain running.");
             if (services().Contains((uint)pid)) return Block("This process hosts a Windows service and cannot be paused.");
             if (WaitForSingleObject(process, 0) != WaitTimeout) return Block("The process exited while it was being inspected.");
             return result with { CanPause = true, BlockReason = null };

@@ -39,7 +39,7 @@ public sealed class WindowsProcessPauseLease : IDisposable
     internal static WindowsProcessPauseLease Acquire(int pid, long expectedStartTimeUtcTicks, string expectedExecutablePath)
     {
         if (!IsSupported) throw new PlatformNotSupportedException(UnavailableReason);
-        if (pid <= 0 || pid == Environment.ProcessId) throw new ArgumentException("OSCleaner cannot pause itself or a reserved process.", nameof(pid));
+        if (pid <= 0 || pid == Environment.ProcessId) throw new ArgumentException("ForgeSweeper cannot pause itself or a reserved process.", nameof(pid));
         if (expectedStartTimeUtcTicks <= 0 || expectedStartTimeUtcTicks > DateTime.MaxValue.Ticks)
             throw new ArgumentOutOfRangeException(nameof(expectedStartTimeUtcTicks));
         if (string.IsNullOrWhiteSpace(expectedExecutablePath) || !Path.IsPathFullyQualified(expectedExecutablePath))

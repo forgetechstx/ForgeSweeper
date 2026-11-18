@@ -26,7 +26,7 @@ internal static class WinGetMetadata
         {
             if (_processLease is not null) return;
             using var resource = typeof(WinGetMetadata).Assembly.GetManifestResourceStream("OSCleaner.Windows.WinGetMetadata")
-                ?? throw new IOException("The portable app is missing its bundled WinGet metadata. Extract a complete copy of OSCleaner again.");
+                ?? throw new IOException("The portable app is missing its bundled WinGet metadata. Extract a complete copy of ForgeSweeper again.");
             _processLease = Acquire(AppContext.BaseDirectory, resource);
         }
     }
@@ -71,8 +71,8 @@ internal static class WinGetMetadata
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            throw new IOException("WinGet metadata could not be prepared safely beside OSCleaner. " + error.Message +
-                " Keep the matching " + FileName + " beside the app, or extract OSCleaner into a writable folder without symbolic links or junctions. Existing files are never overwritten.", error);
+            throw new IOException("WinGet metadata could not be prepared safely beside ForgeSweeper. " + error.Message +
+                " Keep the matching " + FileName + " beside the app, or extract ForgeSweeper into a writable folder without symbolic links or junctions. Existing files are never overwritten.", error);
         }
         finally
         {

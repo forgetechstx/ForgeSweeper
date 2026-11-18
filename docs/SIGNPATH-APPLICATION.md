@@ -11,14 +11,14 @@ The current release is unsigned. The Foundation's publisher identity would be
 
 | Field | Answer |
 | --- | --- |
-| Project Name | OSCleaner |
-| Repository URL | https://github.com/forgetechstx/OSCleaner |
-| Homepage URL | https://forgetechstx.github.io/OSCleaner/ |
-| Download URL | https://forgetechstx.github.io/OSCleaner/ |
-| Privacy Policy URL | https://forgetechstx.github.io/OSCleaner/privacy.html |
+| Project Name | ForgeSweeper |
+| Repository URL | https://github.com/forgetechstx/ForgeSweeper |
+| Homepage URL | https://forgetechstx.github.io/ForgeSweeper/ |
+| Download URL | https://forgetechstx.github.io/ForgeSweeper/ |
+| Privacy Policy URL | https://forgetechstx.github.io/ForgeSweeper/privacy.html |
 | Wikipedia URL | Leave blank. |
 | Tagline | Portable Windows cleanup and maintenance with review before manual changes. |
-| Category | System Utilities, or the closest category offered by the form. |
+| Category | Other (System Utilities if offered). |
 | Maintainer Type | Individual, unless the applicant confirms a different legal arrangement. |
 | Build System | GitHub Actions. Windows runner with .NET 10 SDK, locked restore, tests, portable publish, self-test, package, SBOM and website artifacts. |
 | Primary Discovery Channel | Microsoft Learn, if this accurately reflects how the applicant discovered the program. |
@@ -29,7 +29,7 @@ The current release is unsigned. The Foundation's publisher identity would be
 
 ## Description
 
-OSCleaner is a portable Windows maintenance tool maintained by Forge Technologies
+ForgeSweeper is a portable Windows maintenance tool maintained by Forge Technologies
 under the GitHub account forgetechstx. It helps users inspect cleanup candidates
 and review manual maintenance actions before applying changes. Browser privacy
 cleaning preserves supported password and bookmark data; Recycle Bin emptying
@@ -39,17 +39,17 @@ and Microsoft package services remain responsible for their own update activity.
 
 ## Reputation
 
-OSCleaner is new and does not yet have established widespread adoption. Evidence
+ForgeSweeper (formerly OSCleaner) is new and does not yet have established widespread adoption. Evidence
 available for review includes its MIT-licensed source, public CI results, fixture
 test harnesses, release checksums/SBOM, and published audit/remediation records.
 These demonstrate engineering work, not independent endorsements or download
 numbers. Report actual CI passes/skips; do not call platform skips passes.
 
-- CI: https://github.com/forgetechstx/OSCleaner/actions
-- Audit: https://github.com/forgetechstx/OSCleaner/blob/main/AUDIT.md
-- Remediation: https://github.com/forgetechstx/OSCleaner/blob/main/REMEDIATION-0.10.0.md
-- Releases: https://github.com/forgetechstx/OSCleaner/releases
-- Signing policy: https://github.com/forgetechstx/OSCleaner/blob/main/CODE-SIGNING.md
+- CI: https://github.com/forgetechstx/ForgeSweeper/actions
+- Audit: https://github.com/forgetechstx/ForgeSweeper/blob/main/AUDIT.md
+- Remediation: https://github.com/forgetechstx/ForgeSweeper/blob/main/REMEDIATION-0.10.0.md
+- Release: https://github.com/forgetechstx/ForgeSweeper/releases/tag/v0.11.0
+- Signing policy: https://github.com/forgetechstx/ForgeSweeper/blob/main/CODE-SIGNING.md
 
 ## Required before submission
 
@@ -77,3 +77,7 @@ Microsoft comparison: https://learn.microsoft.com/en-us/windows/apps/package-and
 
 EV signing does not provide an automatic SmartScreen bypass. A signed portable
 EXE remains portable; new signed builds may still need publisher/file reputation.
+
+## Rename note
+
+Version 0.11.0 introduces the ForgeSweeper product name. The audit and remediation records retain the OSCleaner name and 0.10.0 version they reviewed. ForgeSweeper retains those safeguards; no SignPath approval or signature has yet been obtained. Use the new ForgeSweeper URLs throughout the application.

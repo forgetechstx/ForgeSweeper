@@ -15,7 +15,7 @@ paths on disposable Windows environments. Do not run it on a daily-driver PC.
 
 | # | Area | Procedure | Pass criteria |
 | --- | --- | --- | --- |
-| 1 | Startup | Run `OSCleaner.exe --self-test report.json` in Windows Sandbox. | Exit code 0; report `ok: true`; no window. |
+| 1 | Startup | Run `ForgeSweeper.exe --self-test report.json` in Windows Sandbox. | Exit code 0; report `ok: true`; no window. |
 | 2 | Cleanup safety | Create old personal files in a disposable `Documents` subfolder; point `TEMP` at it; scan. | The user-temp category is unavailable or falls back; no personal file is offered for deletion. |
 | 3 | Cleanup coordination | Start two portable copies; clean from both at once. | One copy deletes; the other reports every path as skipped; no double-delete error. |
 | 4 | Cleanup identity | Replace a scanned file (same name, new contents/timestamps) before cleaning. | The changed file is skipped; nothing outside the reviewed snapshot is deleted. |
@@ -29,7 +29,7 @@ paths on disposable Windows environments. Do not run it on a daily-driver PC.
 | 12 | Browser privacy | Preview/clean generated fixtures and one real profile per browser (Chrome, Edge, Brave, Firefox). | Unknown schemas are skipped with a named object; passwords/bookmarks/downloads preserved; WAL included; kept cookies unchanged. |
 | 13 | Recycle Bin | Preview one drive, empty it, inspect results. | Whole-drive scope confirmed; only that drive's bin is affected; a non-empty result is NeedsReview. |
 | 14 | Signing | Sign a release with a trusted certificate; open the administrator workspace. | No unsigned warning; a tampered or unsigned copy warns and refuses post-start replacement. |
-| 15 | Shutdown | Close during a repair/driver install; kill the process during a pause. | Close waits for the Windows child; a killed OSCleaner releases its pauses automatically. |
+| 15 | Shutdown | Close during a repair/driver install; kill the process during a pause. | Close waits for the Windows child; a killed ForgeSweeper releases its pauses automatically. |
 
 ## Recording results
 

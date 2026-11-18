@@ -1,4 +1,4 @@
-# Publishing OSCleaner on a website
+# Publishing ForgeSweeper on a website
 
 A website download is the least forgiving distribution channel: every file gets
 the Mark of the Web, browsers and SmartScreen evaluate the publisher, and a new
@@ -20,7 +20,7 @@ who have not installed the root get a strong block.
 ## Signing options
 
 1. **SignPath Foundation — free for qualifying open source** (recommended first
-   try). OSCleaner is MIT-licensed. SignPath verifies that the binary was built
+   try). ForgeSweeper is MIT-licensed. SignPath verifies that the binary was built
    from the repository, signs it with an OV-level certificate in their HSM, and
    integrates with CI. Apply at <https://signpath.org/apply>. Their terms require
    an OSI-approved license without commercial dual-licensing, no proprietary
@@ -37,7 +37,7 @@ who have not installed the root get a strong block.
    token or cloud HSM. Signing in CI is easiest with a cloud-HSM option.
 4. **Microsoft Store MSIX** — Microsoft re-signs the package, so users see no
    SmartScreen warning. This is the only guaranteed zero-warning path for public
-   users, but it changes OSCleaner from a portable executable into an installed
+   users, but it changes ForgeSweeper from a portable executable into an installed
    MSIX package.
 5. **EV certificate** — no longer worth buying for SmartScreen. Since 2024,
    EV-signed files go through the same reputation-building process as OV.
@@ -81,8 +81,8 @@ secret store, and never commit a PFX or private key.
 
 - `index.html` — a self-contained download page with version, size, hashes,
   verification steps and SmartScreen guidance.
-- `OSCleaner-<version>-win-x64.zip` — the portable archive.
-- `OSCleaner-<version>.exe` — the single executable.
+- `ForgeSweeper-<version>-win-x64.zip` — the portable archive.
+- `ForgeSweeper-<version>.exe` — the single executable.
 - `README.txt`, `Unblock-Portable.ps1`, `SHA256SUMS.txt`.
 - `release.json` — machine-readable version, size, SHA-256, signature status and
   publisher.

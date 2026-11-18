@@ -24,7 +24,7 @@ public sealed class WindowsSystemRestore : ISystemRestore
     public string? TryCreate(string description)
     {
         if (!OperatingSystem.IsWindows()) return "System restore points are available on Windows only.";
-        if (string.IsNullOrWhiteSpace(description)) description = "OSCleaner system change";
+        if (string.IsNullOrWhiteSpace(description)) description = "ForgeSweeper system change";
         var info = new RestorePointInfo
         {
             EventType = BeginSystemChange,

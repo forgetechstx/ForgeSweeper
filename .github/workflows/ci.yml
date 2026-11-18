@@ -33,7 +33,7 @@ jobs:
         shell: pwsh
         run: |
           $report = Join-Path $PWD 'artifacts\self-test.json'
-          $process = Start-Process -FilePath 'dist\win-x64\OSCleaner.exe' -ArgumentList @('--self-test', $report) -Wait -PassThru
+          $process = Start-Process -FilePath 'dist\win-x64\ForgeSweeper.exe' -ArgumentList @('--self-test', $report) -Wait -PassThru
           if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report }
           if ($process.ExitCode -ne 0) { throw "Self-test failed with exit code $($process.ExitCode)." }
 
@@ -56,13 +56,13 @@ jobs:
 
       - name: Website bundle
         shell: pwsh
-        run: .\scripts\New-WebsiteRelease.ps1
+        run: .\scripts\New-WebsiteRelease.ps1 -BaseUrl https://forgetechstx.github.io/ForgeSweeper/ -RepositoryUrl https://github.com/forgetechstx/ForgeSweeper
 
       - name: Upload release
         uses: actions/upload-artifact@v4
         with:
-          name: oscleaner-release
+          name: forgesweeper-release
           path: |
-            dist\OSCleaner-*-win-x64.zip
-            dist\OSCleaner-*-sbom.cdx.json
+            dist\ForgeSweeper-*-win-x64.zip
+            dist\ForgeSweeper-*-sbom.cdx.json
             dist\site\*

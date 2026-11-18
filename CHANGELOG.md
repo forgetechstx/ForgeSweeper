@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0 — ForgeSweeper
+
+- Rename the portable app, executable, public repository and download site to ForgeSweeper.
+- Retain the Data layout, legacy driver recovery manifest and cross-version maintenance locks.
+- Protect both ForgeSweeper and legacy OSCleaner process names from pausing.
+- Update portable packaging, SBOM, CI and SignPath application details. Releases remain unsigned pending approval.
+
 ## 0.10.0 — 2026-11-18
 
 Security and reliability release addressing the 0.9.0 audit.

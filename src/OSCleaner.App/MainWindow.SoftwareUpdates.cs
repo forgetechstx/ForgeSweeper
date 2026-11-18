@@ -21,7 +21,7 @@ public partial class MainWindow
         if (_softwareWorkspace)
         {
             foreach (var button in MainNavigation.Children.OfType<Button>()) button.IsEnabled = button.Tag?.ToString() == "Software";
-            Title = "OSCleaner · Software workspace";
+            Title = "ForgeSweeper · Software workspace";
             Loaded += (_, _) => Navigate(SoftwareNav, new RoutedEventArgs());
         }
         UpdateSoftwareButtons();
@@ -183,7 +183,7 @@ public partial class MainWindow
                 text.AppendLine();
             }
         }
-        text.AppendLine("\nSave work and close this app before updating. Its vendor installer may close applications, uninstall the old version, request administrator permission, or require a restart. OSCleaner provides no guaranteed software rollback.");
+        text.AppendLine("\nSave work and close this app before updating. Its vendor installer may close applications, uninstall the old version, request administrator permission, or require a restart. ForgeSweeper provides no guaranteed software rollback.");
         return text.ToString();
     }
 
@@ -202,7 +202,7 @@ public partial class MainWindow
         var message = $"Update this one installed app?\n\n{offer.Name}\nPackage: {offer.PackageId}\nVersion: {offer.Installed.Version} → {offer.AvailableVersion}\nPublisher: {offer.Publisher}\nInstalled publisher: {offer.Installed.Publisher}\n" +
             $"Source: {offer.Source.Name}\n{offer.Source.Argument}\nScope: {offer.Installer.Scope}\nInstaller: {offer.Installer.Type}\n\n" +
             "Save your work and close the selected app. Its vendor installer may close applications, uninstall the old version, request Windows administrator permission, or require a restart. There is no guaranteed rollback.\n\n" +
-            "WinGet will download and run the reviewed update. OSCleaner will not add sources, accept source agreements, or request an automatic restart. Once the installer begins, it must be allowed to finish.\n\n" +
+            "WinGet will download and run the reviewed update. ForgeSweeper will not add sources, accept source agreements, or request an automatic restart. Once the installer begins, it must be allowed to finish.\n\n" +
             (offer.Agreements.Count > 0 ? "You selected acceptance of the displayed package agreements for this update.\n\n" : "") +
             "Proceed?";
         if (!Confirm(message, "Review software update")) return;
@@ -266,5 +266,5 @@ public sealed class SoftwareUpdateRow(SoftwareUpdateOffer offer)
     public string InstalledVersion => Offer.Installed.Version;
     public string AvailableVersion => Offer.AvailableVersion;
     public string Publisher => Offer.Publisher;
-    public string Eligibility => SoftwareUpdatePolicy.GetBlockReason(Offer) is null ? "Review available" : "Review outside OSCleaner";
+    public string Eligibility => SoftwareUpdatePolicy.GetBlockReason(Offer) is null ? "Review available" : "Review outside ForgeSweeper";
 }

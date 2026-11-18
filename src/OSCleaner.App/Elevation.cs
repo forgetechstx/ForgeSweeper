@@ -49,23 +49,23 @@ internal sealed class Elevation : IDisposable
     public static Elevation Prepare()
     {
         var path = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(path) || !Path.GetFileName(path).Equals("OSCleaner.exe", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Use the portable OSCleaner.exe build to open an administrator workspace.");
+        if (string.IsNullOrWhiteSpace(path) || !Path.GetFileName(path).Equals("ForgeSweeper.exe", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Use the portable ForgeSweeper.exe build to open an administrator workspace.");
         if (!PathSafety.TryNormalize(path, out var normalized))
-            throw new InvalidOperationException("Administrator workspaces require a local copy of OSCleaner.exe.");
+            throw new InvalidOperationException("Administrator workspaces require a local copy of ForgeSweeper.exe.");
         if (PathSafety.HasReparseAncestor(normalized))
             throw new InvalidOperationException("Administrator workspaces cannot be opened through a symbolic link or junction.");
         if (_startupHash is null)
-            throw new InvalidOperationException("The running executable could not be verified. Restart OSCleaner from a local folder before opening an administrator workspace.");
+            throw new InvalidOperationException("The running executable could not be verified. Restart ForgeSweeper from a local folder before opening an administrator workspace.");
 
         var image = OpenVerified(normalized);
         try
         {
             if (!CryptographicOperations.FixedTimeEquals(SHA256.HashData(image), _startupHash))
-                throw new InvalidOperationException("The OSCleaner executable changed after it started. Restart it from a trusted copy before opening an administrator workspace.");
+                throw new InvalidOperationException("The ForgeSweeper executable changed after it started. Restart it from a trusted copy before opening an administrator workspace.");
             image.Position = 0;
             var warning = IsTrustedSignature(normalized) ? null :
-                "This OSCleaner build is not signed by a trusted publisher.\n\n" +
+                "This ForgeSweeper build is not signed by a trusted publisher.\n\n" +
                 "Only continue if you trust the folder you launched it from:\n" +
                 Path.GetDirectoryName(normalized) +
                 "\n\nAny process that can write that folder could replace the program and inherit administrator access.";
@@ -92,7 +92,7 @@ internal sealed class Elevation : IDisposable
         {
             var error = Marshal.GetLastWin32Error();
             handle.Dispose();
-            throw new Win32Exception(error, "The running OSCleaner.exe could not be opened for verification.");
+            throw new Win32Exception(error, "The running ForgeSweeper.exe could not be opened for verification.");
         }
         try
         {

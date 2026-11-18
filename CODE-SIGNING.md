@@ -1,6 +1,6 @@
 # Code signing policy
 
-OSCleaner is maintained by Forge Technologies under the GitHub account
+ForgeSweeper is maintained by Forge Technologies under the GitHub account
 [`forgetechstx`](https://github.com/forgetechstx).
 
 ## Current status
@@ -30,7 +30,7 @@ policy records that requirement; it does not assert the account's MFA state.
 
 ## Privacy and verification
 
-See the [privacy policy](PRIVACY.md). OSCleaner does not send app telemetry to the
+See the [privacy policy](PRIVACY.md). ForgeSweeper does not send app telemetry to the
 project. Explicit Windows Update and WinGet operations use Microsoft's services
 under their normal policies. Download pages display the actual release signature
 status and checksums. A trusted signature establishes publisher/content identity;

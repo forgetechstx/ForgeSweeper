@@ -19,7 +19,7 @@ public sealed class WindowsSoftwareUpdateBackend : ISoftwareUpdateBackend
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
             return new(false, false, state.RestartPending, state.SystemDriveFreeBytes, "", "Software updates require Windows 10 version 2004 or later.");
         if (state.IsElevated)
-            return new(false, false, state.RestartPending, state.SystemDriveFreeBytes, "", "Open OSCleaner normally to use the existing per-user WinGet provider. This integration does not activate WinGet from an elevated app.");
+            return new(false, false, state.RestartPending, state.SystemDriveFreeBytes, "", "Open ForgeSweeper normally to use the existing per-user WinGet provider. This integration does not activate WinGet from an elevated app.");
         try
         {
             var manager = CreateManager();
@@ -33,7 +33,7 @@ public sealed class WindowsSoftwareUpdateBackend : ISoftwareUpdateBackend
         catch (Exception error)
         {
             return new(false, false, state.RestartPending, state.SystemDriveFreeBytes, "",
-                "Software updates are unavailable: " + ErrorText(error) + " OSCleaner does not install, register, or repair WinGet.");
+                "Software updates are unavailable: " + ErrorText(error) + " ForgeSweeper does not install, register, or repair WinGet.");
         }
     }
 
@@ -98,7 +98,7 @@ public sealed class WindowsSoftwareUpdateBackend : ISoftwareUpdateBackend
             throw new PlatformNotSupportedException("Windows 10 version 2004 or later is required.");
         using var identity = WindowsIdentity.GetCurrent();
         if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
-            throw new InvalidOperationException("Open OSCleaner normally; elevated WinGet activation is not supported by this integration.");
+            throw new InvalidOperationException("Open ForgeSweeper normally; elevated WinGet activation is not supported by this integration.");
         WinGetMetadata.EnsureAvailable();
         // The pinned NuGet DLL is an activation factory, not an in-process package
         // manager. Its default activation targets the existing registered server.
@@ -135,7 +135,7 @@ public sealed class WindowsSoftwareUpdateBackend : ISoftwareUpdateBackend
         source.AcceptSourceAgreements = false;
         source.PackageCatalogBackgroundUpdateInterval = TimeSpan.Zero;
         if (source.SourceAgreements.Count != 0)
-            throw new InvalidOperationException("This source requires agreements. OSCleaner cannot accept source agreements or change WinGet settings; the update check is blocked.");
+            throw new InvalidOperationException("This source requires agreements. ForgeSweeper cannot accept source agreements or change WinGet settings; the update check is blocked.");
         if (source.AuthenticationInfo.AuthenticationType != AuthenticationType.None)
             throw new InvalidOperationException("Sources requiring authentication are not supported.");
     }

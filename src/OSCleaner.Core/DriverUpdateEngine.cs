@@ -128,7 +128,7 @@ public sealed class DriverUpdateEngine
             cancellationToken.ThrowIfCancellationRequested();
             AssertReady(); AssertCurrent(authorization.Offer, authorization.Device);
             Report(progress, "Creating a Windows system restore point…");
-            restoreNote = CreateRestorePoint("OSCleaner: install driver " + authorization.Device.Name);
+            restoreNote = CreateRestorePoint("ForgeSweeper: install driver " + authorization.Device.Name);
             Report(progress, "Exporting the current driver package to the portable recovery folder…");
             backup = _backend.Export(authorization.Device, _backupRoot);
             cancellationToken.ThrowIfCancellationRequested();
@@ -206,7 +206,7 @@ public sealed class DriverUpdateEngine
             using var maintenance = _backend.AcquireMaintenance();
             AssertReady(); AssertCurrentDevice(authorization.Device);
             Report(progress, "Creating a Windows system restore point…");
-            restoreNote = CreateRestorePoint("OSCleaner: roll back driver " + authorization.Device.Name);
+            restoreNote = CreateRestorePoint("ForgeSweeper: roll back driver " + authorization.Device.Name);
             Report(progress, "Exporting the current driver before asking Windows to roll it back…");
             backup = _backend.Export(authorization.Device, _backupRoot);
             if (!string.Equals(backup.InfName, authorization.Device.InfName, StringComparison.OrdinalIgnoreCase) ||

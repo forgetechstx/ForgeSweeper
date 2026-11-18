@@ -18,7 +18,7 @@ public partial class MainWindow
     {
         MonitorGrid.ItemsSource = _processRows;
         PauseSupportText.Text = ProcessPauseController.IsSupported
-            ? "Resumes on the timer, when OSCleaner closes, or if it crashes. No service is installed."
+            ? "Resumes on the timer, when ForgeSweeper closes, or if it crashes. No service is installed."
             : ProcessPauseController.UnavailableReason ?? "Process pausing is unavailable on this Windows version.";
         SystemEvents.PowerModeChanged += PowerModeChanged;
         SystemEvents.SessionSwitch += SessionSwitch;
@@ -97,7 +97,7 @@ public partial class MainWindow
         ResumeAllButton.Content = count > 0 ? $"Resume all ({count})" : "Resume all";
         PauseDuration.IsEnabled = !_pauseActionBusy;
         ProcessSelectionText.Text = row is null ? "Select a process to see whether it can be paused."
-            : row.IsPaused ? $"{row.Name} is paused by OSCleaner. {row.State} · {row.ExecutablePath}"
+            : row.IsPaused ? $"{row.Name} is paused by ForgeSweeper. {row.State} · {row.ExecutablePath}"
             : !ProcessPauseController.IsSupported ? ProcessPauseController.UnavailableReason
             : row.CanPause ? $"{row.Name} · {row.ExecutablePath}"
             : $"{row.Name}: {row.BlockReason}";
@@ -107,7 +107,7 @@ public partial class MainWindow
     {
         if (_pauseActionBusy || _busy || MonitorGrid.SelectedItem is not ProcessRow { CanPause: true, IsPaused: false } row) return;
         var minutes = int.Parse(((ComboBoxItem)PauseDuration.SelectedItem).Tag.ToString()!, CultureInfo.InvariantCulture);
-        if (!Confirm($"Pause {row.Name} (PID {row.Id}) for up to {minutes} minutes?\n\n{row.ExecutablePath}\n\nIts windows and work will stop responding until resumed. Downloads, calls and other connected work may time out. Only this process is paused; its helper processes keep running. Pausing does not guarantee that RAM is freed.\n\nYou can resume it at any time. OSCleaner will also release the pause when the timer expires or the app closes.", "Pause selected process")) return;
+        if (!Confirm($"Pause {row.Name} (PID {row.Id}) for up to {minutes} minutes?\n\n{row.ExecutablePath}\n\nIts windows and work will stop responding until resumed. Downloads, calls and other connected work may time out. Only this process is paused; its helper processes keep running. Pausing does not guarantee that RAM is freed.\n\nYou can resume it at any time. ForgeSweeper will also release the pause when the timer expires or the app closes.", "Pause selected process")) return;
         _pauseActionBusy = true; _closeRequestedDuringPause = false; UpdateProcessButtons();
         var requestEpoch = Volatile.Read(ref _pauseRecoveryEpoch);
         try
@@ -120,8 +120,8 @@ public partial class MainWindow
                 _pauses.Resume(row.Id, row.StartTimeUtcTicks);
                 return null;
             });
-            if (_closeRequestedDuringPause) { _pauses.ResumeAll(); StatusText.Text = "All app pauses released. You can now close OSCleaner."; }
-            else if (pause is null || requestEpoch != Volatile.Read(ref _pauseRecoveryEpoch)) StatusText.Text = "Pause cancelled because the desktop session changed. OSCleaner's pauses have been released.";
+            if (_closeRequestedDuringPause) { _pauses.ResumeAll(); StatusText.Text = "All app pauses released. You can now close ForgeSweeper."; }
+            else if (pause is null || requestEpoch != Volatile.Read(ref _pauseRecoveryEpoch)) StatusText.Text = "Pause cancelled because the desktop session changed. ForgeSweeper's pauses have been released.";
             else StatusText.Text = $"Paused {pause.Name}. Automatic resume at {pause.ResumeAtUtc.ToLocalTime():t}.";
         }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "Process was not paused", MessageBoxButton.OK, MessageBoxImage.Information); }
@@ -134,7 +134,7 @@ public partial class MainWindow
         try
         {
             StatusText.Text = _pauses.Resume(row.Id, row.StartTimeUtcTicks)
-                ? $"Released OSCleaner's pause on {row.Name}." : "That process has already resumed or exited.";
+                ? $"Released ForgeSweeper's pause on {row.Name}." : "That process has already resumed or exited.";
         }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not resume process"); }
         await RefreshMonitor();
@@ -143,7 +143,7 @@ public partial class MainWindow
     private async void ResumeAllClick(object sender, RoutedEventArgs e)
     {
         var count = _pauses.ResumeAll();
-        StatusText.Text = $"Released {count} OSCleaner process pause(s).";
+        StatusText.Text = $"Released {count} ForgeSweeper process pause(s).";
         UpdateProcessButtons();
         await RefreshMonitor();
     }

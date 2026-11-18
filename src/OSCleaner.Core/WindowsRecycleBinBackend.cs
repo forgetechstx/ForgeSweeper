@@ -40,7 +40,7 @@ public sealed class WindowsRecycleBinBackend : IRecycleBinBackend
         using var mutex = new Mutex(false, @"Local\OSCleaner.RecycleBin." + expected.Root[0]);
         bool held;
         try { held = mutex.WaitOne(0); } catch (AbandonedMutexException) { held = true; }
-        if (!held) throw new InvalidOperationException("Another OSCleaner instance is already emptying this drive's bin.");
+        if (!held) throw new InvalidOperationException("Another ForgeSweeper instance is already emptying this drive's bin.");
         try
         {
             RecycleBinEngine.AssertSame(expected, Read(expected.Root));
@@ -58,7 +58,7 @@ public sealed class WindowsRecycleBinBackend : IRecycleBinBackend
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Recycle Bin cleaning requires Windows.");
         using var identity = WindowsIdentity.GetCurrent();
         if (identity.User is null || new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
-            throw new InvalidOperationException("Open OSCleaner normally, without administrator access, to inspect and empty your own Recycle Bin.");
+            throw new InvalidOperationException("Open ForgeSweeper normally, without administrator access, to inspect and empty your own Recycle Bin.");
     }
     [StructLayout(LayoutKind.Sequential)]
     private struct BinInfo { public int Size; public long Bytes; public long Items; }

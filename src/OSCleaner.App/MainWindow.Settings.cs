@@ -12,9 +12,9 @@ public partial class MainWindow
         if (_busy) return;
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Export OSCleaner settings",
-            Filter = "OSCleaner settings (*.json)|*.json",
-            FileName = $"OSCleaner-settings-{DateTime.Now:yyyyMMdd-HHmmss}.json"
+            Title = "Export ForgeSweeper settings",
+            Filter = "ForgeSweeper settings (*.json)|*.json",
+            FileName = $"ForgeSweeper-settings-{DateTime.Now:yyyyMMdd-HHmmss}.json"
         };
         _dialogOpen = true;
         try { if (dialog.ShowDialog(this) != true) return; }
@@ -36,8 +36,8 @@ public partial class MainWindow
         if (_busy) return;
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Import OSCleaner settings",
-            Filter = "OSCleaner settings (*.json)|*.json",
+            Title = "Import ForgeSweeper settings",
+            Filter = "ForgeSweeper settings (*.json)|*.json",
             CheckFileExists = true
         };
         _dialogOpen = true;

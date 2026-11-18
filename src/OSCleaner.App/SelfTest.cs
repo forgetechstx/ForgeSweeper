@@ -27,11 +27,15 @@ internal static class SelfTest
             }
         }
 
+        Check("product-identity", () =>
+            typeof(App).Assembly.GetName().Name == "ForgeSweeper" &&
+            System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyProductAttribute>(typeof(App).Assembly)?.Product == "ForgeSweeper" &&
+            string.Equals(Path.GetFileName(Environment.ProcessPath), "ForgeSweeper.exe", StringComparison.OrdinalIgnoreCase));
         Check("sqlite", () => Version.TryParse(BrowserPrivacyEngine.SqliteVersion, out var version) &&
             version >= new Version(3, 51, 3));
         Check("cleanup-catalog", () => CleanupCatalog.CreateDefault().Count >= 6);
         Check("personal-root-rejected", () => !PathSafety.IsValidCleanupRoot(
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "OSCleanerSelfTest")));
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ForgeSweeperSelfTest")));
         Check("temp-root", () => PathSafety.IsValidCleanupRoot(Path.GetTempPath()) ||
             PathSafety.IsValidCleanupRoot(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp")));
         Check("cookie-keep", () => CookieKeepList.Normalize(["example.com"]).Length == 1);
@@ -56,7 +60,7 @@ internal static class SelfTest
         }
         Check("activity-history", () =>
         {
-            var directory = Path.Combine(Path.GetTempPath(), "OSCleanerSelfTest-" + Guid.NewGuid().ToString("N"));
+            var directory = Path.Combine(Path.GetTempPath(), "ForgeSweeperSelfTest-" + Guid.NewGuid().ToString("N"));
             try
             {
                 var history = new ActivityHistory(directory);

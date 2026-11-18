@@ -92,7 +92,7 @@ public partial class MainWindow
     }
     private void ExportActivity(ActivitySnapshot snapshot)
     {
-        var dialog = new Microsoft.Win32.SaveFileDialog { Title = "Export activity report", Filter = "JSON report (*.json)|*.json", FileName = $"OSCleaner-activity-{DateTime.Now:yyyyMMdd-HHmmss}.json" };
+        var dialog = new Microsoft.Win32.SaveFileDialog { Title = "Export activity report", Filter = "JSON report (*.json)|*.json", FileName = $"ForgeSweeper-activity-{DateTime.Now:yyyyMMdd-HHmmss}.json" };
         _dialogOpen = true;
         try { if (dialog.ShowDialog(this) != true) return; File.WriteAllText(dialog.FileName, ActivityHistory.Export(snapshot)); StatusText.Text = "Activity report exported."; }
         catch (Exception ex) { ActivitySummary.Text = "Export failed: " + ex.Message; }
