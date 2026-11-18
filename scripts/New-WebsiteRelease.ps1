@@ -104,13 +104,13 @@ a{color:#087f65}
 <h1>OSCleaner privacy policy</h1>
 <p>OSCleaner is a local, portable Windows application. It does not create accounts, collect telemetry, run analytics or advertising, or send usage data to the project.</p>
 <h2>Data stored on your PC</h2>
-<p>OSCleaner writes only to the <code>Data</code> folder beside the executable: preferences and exclusions, activity history, operation reports, cookie keep lists and driver recovery exports. These stay on the PC unless you export or share them; OSCleaner does not upload them.</p>
+<p>OSCleaner's own persistent settings and records are stored in the <code>Data</code> folder beside the executable: preferences and exclusions, activity history, operation reports, cookie keep lists and driver recovery exports. These stay on the PC unless you export or share them; OSCleaner does not upload them.</p>
 <h2>Network access</h2>
-<p>OSCleaner makes no background network connections. Driver update checks use the Windows Update Agent and its configured source; software update checks use the installed Windows Package Manager and its configured source. Both are started explicitly by you and are subject to Microsoft's and the package source's own privacy terms.</p>
+<p>OSCleaner adds no project telemetry service. Driver update checks use the Windows Update Agent and its configured source; software update checks use the installed Windows Package Manager and its configured source. Both are started explicitly by you and are subject to Microsoft's and the package source's own privacy terms. Requested maintenance modifies selected data in its normal locations; Windows components and installers can write their own caches and logs. See the <a href="https://www.microsoft.com/en-us/privacy/privacystatement">Microsoft Privacy Statement</a>.</p>
 <h2>Reports</h2>
 <p>Reports can contain local paths, device details and Windows command output. They never contain cookie values or browsing URLs. They are written beside the application and are only shared if you export them.</p>
 <h2>This website</h2>
-<p>This download page is static. It uses no cookies, analytics, third-party scripts or remote fonts. Your web host may keep standard access logs under its own policy.</p>
+<p>This download page is static. It uses no cookies, analytics, third-party scripts or remote fonts. GitHub hosts the source, issue tracker and this download website and may keep standard access logs. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.</p>
 <h2>Contact</h2>
 <p>Questions or deletion requests: $repositoryHtml.</p>
 <footer>OSCleaner $version &middot; <a href="index.html">Download page</a></footer>
