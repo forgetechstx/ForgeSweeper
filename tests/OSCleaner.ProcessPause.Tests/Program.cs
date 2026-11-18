@@ -23,6 +23,17 @@ try
     Until(() => File.Exists(heartbeat) && new FileInfo(heartbeat).Length == 8, "fixture starts");
     var ticks = target.StartTime.ToUniversalTime().Ticks;
     var eligibility = ProcessControlPolicy.Inspect(target.Id, ticks);
+    if (OperatingSystem.IsWindows())
+    {
+        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+        if (new System.Security.Principal.WindowsPrincipal(identity).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
+        {
+            Assert(!eligibility.CanPause && eligibility.BlockReason == "Administrator-elevated applications are protected.", "elevated fixture remains protected");
+            MustReject(() => WindowsProcessPauseLease.Acquire(target.Id, ticks, fixtureExe).Dispose(), "native layer refuses elevated fixture");
+            Console.WriteLine("SKIP non-elevated native pause scenarios: this runner is elevated. Elevated rejection checks passed; run the complete harness as a standard user.");
+            return 2;
+        }
+    }
     Assert(eligibility.CanPause, "ordinary same-user fixture eligible: " + eligibility.BlockReason);
     Assert(eligibility.StartTimeUtcTicks == ticks, "policy preserves exact process creation identity");
     Assert(!ProcessControlPolicy.Inspect(target.Id, ticks + 1).CanPause, "policy rejects stale creation identity");

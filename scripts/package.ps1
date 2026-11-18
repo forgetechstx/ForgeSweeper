@@ -51,9 +51,9 @@ Options:
 Running from a USB drive or a local folder that did not receive the file over
 the internet avoids the Mark of the Web.
 
-For distribution to other people without the prompt, sign the executable with
-a CA-issued code-signing certificate (EV certificates establish SmartScreen
-reputation immediately) and keep the timestamp. Installing a self-signed
+For distribution, sign the executable with a trusted code-signing service or
+CA-issued certificate and keep the timestamp. Signing, including EV signing,
+does not guarantee removal of SmartScreen warnings for new releases. Installing a self-signed
 certificate on a machine does not remove SmartScreen's reputation check.
 
 See README.md in the source checkout for details.

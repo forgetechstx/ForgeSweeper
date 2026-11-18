@@ -151,7 +151,7 @@ $html = @'
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Download OSCleaner {{VERSION}} - portable Windows cleaner</title>
+<title>OSCleaner by forgetechstx - portable Windows cleaner {{VERSION}}</title>
 <meta name="description" content="OSCleaner {{VERSION}} is a portable, review-first Windows cleaner for temporary files, caches, browser privacy data and system maintenance. Download the Windows x64 build, verify its SHA-256, and review every file before deletion.">
 <meta property="og:title" content="OSCleaner {{VERSION}} - portable Windows cleaner">
 <meta property="og:description" content="A portable, review-first Windows cleaner. Download, verify the SHA-256, and review every file before deletion.">
@@ -175,6 +175,7 @@ footer{color:var(--muted);font-size:.9rem;margin-top:42px;border-top:1px solid v
 <body>
 <main>
 <h1>OSCleaner {{VERSION}}</h1>
+<p>By Forge Technologies / <a href="https://github.com/forgetechstx">forgetechstx</a> · <a href="https://github.com/forgetechstx/OSCleaner">Public source</a></p>
 <p class="lede">A portable Windows cleaner for temp files, caches, browser privacy data, Recycle Bin contents, Windows diagnostics, drivers and app updates. No installer, account, service or telemetry.</p>
 
 <div class="card">
@@ -182,7 +183,7 @@ footer{color:var(--muted);font-size:.9rem;margin-top:42px;border-top:1px solid v
 <p><a class="button" href="{{ZIPURL}}">Download for Windows x64 (.zip)</a>
 <a class="button secondary" href="{{EXEURL}}">Single executable</a></p>
 <p><a href="{{SUMSURL}}">SHA-256 checksums</a> &middot; <a href="{{UNBLOCKURL}}">Unblock helper</a> &middot; <a href="{{PRIVACYURL}}">Privacy policy</a></p>
-<p class="small">Code signing for releases is provided by the <a href="https://signpath.org/">SignPath Foundation</a>.</p>
+<p class="small">Signing status: no SignPath Foundation approval or signature has been obtained for this release. See the code signing policy below.</p>
 </div>
 
 <h2>Verify your download</h2>
@@ -217,7 +218,11 @@ footer{color:var(--muted);font-size:.9rem;margin-top:42px;border-top:1px solid v
 
 <footer>
 <p>OSCleaner {{VERSION}} &middot; <a href="{{SUMSURL}}">SHA256SUMS.txt</a> &middot; <a href="{{PRIVACYURL}}">Privacy policy</a> &middot; Verify release notes and checksums before running any download from a mirror.</p>
-<p>Code signing for releases is provided by the <a href="https://signpath.org/">SignPath Foundation</a>.</p>
+<h2 id="code-signing-policy">Code signing policy</h2>
+<p>Maintainer: <a href="https://github.com/forgetechstx">forgetechstx</a> (Forge Technologies). Author, reviewer and release-signing approver: forgetechstx. Releases require manual approval.</p>
+<p>A free SignPath Foundation application is being prepared. Approval and signing are pending; this page does not claim an existing signing sponsorship.</p>
+<p>Proposed arrangement if accepted: free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>. The certificate publisher would be SignPath Foundation.</p>
+<p>Check the actual Authenticode signature and <a href="{{PRIVACYURL}}">privacy policy</a>. Windows Update and WinGet communicate externally only when their operations are explicitly requested; Microsoft manages their services and telemetry.</p>
 </footer>
 </main>
 </body>

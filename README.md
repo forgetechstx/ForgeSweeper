@@ -1,7 +1,9 @@
 # OSCleaner
 
 Maintained by **Forge Technologies** on GitHub as **[forgetechstx](https://github.com/forgetechstx)**.
-Repository: **[forgetechstx/OSCleaner](https://github.com/forgetechstx/OSCleaner)** (private).
+Repository: **[forgetechstx/OSCleaner](https://github.com/forgetechstx/OSCleaner)** (public source).
+
+See the [code signing policy](CODE-SIGNING.md). A SignPath Foundation application is being prepared; approval and signing are pending.
 
 A portable Windows cleaner built with C# and WPF. Version **0.10.0** is a security and correctness release: it verifies the running executable before a UAC elevation and warns on unsigned portable builds, refuses cleanup roots inside personal folders, defers scheduled cleaning while a review is open, stabilises cookie keep-list keys across profile moves, aligns report-export limits with what cleanup writes, publishes releases without the maintainer's Data folder, and moves blocking Windows Update Agent work off the UI thread. It also tightens driver/software/repair evidence, process-pause policy, activity ordering, and test/version reporting. Reviewed Recycle Bin cleaning, portable activity history and exportable activity reports, per-profile browser cookie keep lists, WinGet activation, cleanup, Windows diagnostics and repair, browser privacy cleaning, manual process pausing, monitoring, and inspection tools remain available. The product goal is a broad CCleaner Professional-style toolkit; the current release does **not** have full feature parity.
 
@@ -13,7 +15,7 @@ A downloaded portable build can show **"Windows protected your PC"** (SmartScree
 
 For your own copies, either right-click `OSCleaner.exe` → **Properties** → **Unblock**, run `Unblock-Portable.ps1` from the release archive, or copy the files to a USB drive/local folder that never received them over the internet. The SmartScreen dialog's **More info** → **Run anyway** is the per-file override.
 
-For distribution to other people, sign the release with a **CA-issued code-signing certificate** (`OSCLEANER_SIGN_CERT_SHA1` or the PFX variables described below). An **EV** certificate establishes SmartScreen reputation immediately; an OV certificate builds reputation over time. SmartScreen can still warn about a newly signed, low-reputation publisher. For managed fleets, distribute through your normal application-management channel and use the organization's code-signing and SmartScreen policy rather than disabling SmartScreen.
+For distribution to other people, sign the release with a **CA-issued code-signing certificate** (`OSCLEANER_SIGN_CERT_SHA1` or the PFX variables described below). EV certificates no longer bypass SmartScreen automatically; new signed builds can still need reputation, just as OV and Azure Artifact Signing builds do. SmartScreen can still warn about a newly signed, low-reputation publisher. For managed fleets, distribute through your normal application-management channel and use the organization's code-signing and SmartScreen policy rather than disabling SmartScreen.
 
 Build the release, then copy `dist\win-x64\OSCleaner.exe` to a writable folder or USB drive and open it. The published Windows x64 executable includes .NET and native SQLite **3.53.4**, so the destination PC needs neither a separate .NET installation nor an installed database dependency. The source project targets .NET 10; this release is intended for current Windows x64 systems and has not been validated across every Windows version.
 

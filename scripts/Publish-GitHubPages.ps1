@@ -3,8 +3,8 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$RepositoryUrl,
     [string]$CustomDomain = '',
-    [string]$CommitName = 'OSCleaner',
-    [string]$CommitEmail = 'oscleaner@localhost'
+    [string]$CommitName = 'forgetechstx',
+    [string]$CommitEmail = '358388061+forgetechstx@users.noreply.github.com'
 )
 
 Set-StrictMode -Version Latest
@@ -34,7 +34,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'git commit failed.' }
     & git -C $working remote add origin $RepositoryUrl
     if ($LASTEXITCODE -ne 0) { throw 'git remote add failed.' }
-    & git -C $working push --force origin HEAD:gh-pages
+    # This temporary checkout must use the same approved account helper as the source repo.
+    & git -C $working config credential.https://github.com.username forgetechstx
+    & git -C $working config --add credential.https://github.com.helper ''
+    & git -C $working config --add credential.https://github.com.helper manager
+    & git -C $working push --force-with-lease origin HEAD:gh-pages
     if ($LASTEXITCODE -ne 0) { throw 'git push failed. Create the public repository first and sign in to GitHub.' }
     Write-Host 'Published dist\site to the gh-pages branch.'
     Write-Host 'Enable GitHub Pages: repository Settings -> Pages -> Deploy from a branch -> gh-pages -> / (root).'
