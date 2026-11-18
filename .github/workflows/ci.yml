@@ -58,6 +58,10 @@ jobs:
         shell: pwsh
         run: .\scripts\New-WebsiteRelease.ps1 -BaseUrl https://forgetechstx.github.io/ForgeSweeper/ -RepositoryUrl https://github.com/forgetechstx/ForgeSweeper
 
+      - name: Verify website byte preservation
+        shell: pwsh
+        run: .\scripts\Test-WebsiteBundle.ps1
+
       - name: Upload release
         uses: actions/upload-artifact@v4
         with:

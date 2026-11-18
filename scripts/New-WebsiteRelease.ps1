@@ -33,6 +33,8 @@ if (-not $site.StartsWith($distRoot + [IO.Path]::DirectorySeparatorChar, [String
 }
 if (Test-Path -LiteralPath $site) { Remove-Item -LiteralPath $site -Recurse -Force }
 New-Item -ItemType Directory -Path $site -Force | Out-Null
+# Preserve the exact CI bytes, including checksummed text assets, when publishing through Git.
+[IO.File]::WriteAllText((Join-Path $site '.gitattributes'), '* -text' + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
 
 $zipName = "ForgeSweeper-$version-win-x64.zip"
 $exeName = "ForgeSweeper-$version.exe"
