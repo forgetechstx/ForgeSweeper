@@ -1,21 +1,21 @@
-OSCleaner 0.10.0 - Windows x64 portable build
+ForgeSweeper 0.11.0 - Windows x64 portable build
 
 Recommended download:
-  OSCleaner-0.10.0-win-x64.zip
-  Contains OSCleaner.exe, Microsoft.Management.Deployment.winmd, README.txt,
+  ForgeSweeper-0.11.0-win-x64.zip
+  Contains ForgeSweeper.exe, Microsoft.Management.Deployment.winmd, README.txt,
   Unblock-Portable.ps1 and SHA256SUMS.txt.
 
 Single executable:
-  OSCleaner-0.10.0.exe
-  OSCleaner restores the small WinGet metadata file beside itself.
+  ForgeSweeper-0.11.0.exe
+  ForgeSweeper restores the small WinGet metadata file beside itself.
 
 Verify:
-  Get-FileHash .\OSCleaner-0.10.0-win-x64.zip -Algorithm SHA256
-  F3AA9A0AE6912664B1136D9EE06A0F1F12B3522DE71CDF522EF1B62DC0BBC89C
+  Get-FileHash .\ForgeSweeper-0.11.0-win-x64.zip -Algorithm SHA256
+  4931BC37A03174795504B653479DCF24B2D9BF1B802A66E9472F9411D616DC4A
 
 If Windows shows "Windows protected your PC" or an "Open File - Security
 Warning", the file carries the Mark of the Web. Either:
-  1. Right-click OSCleaner.exe -> Properties -> Unblock, then run it again.
+  1. Right-click ForgeSweeper.exe -> Properties -> Unblock, then run it again.
   2. Run: powershell -NoProfile -ExecutionPolicy Bypass -File Unblock-Portable.ps1
   3. Choose More info -> Run anyway in the SmartScreen dialog.
 
