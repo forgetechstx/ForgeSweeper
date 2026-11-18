@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <!-- Keep the published version stable; a commit hash in the informational version
+         would make the documented artifact hash depend on the commit itself. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- The single-file/RID publish graph adds runtime and ILLink assets that are not
+         part of the normal build/test graph. Keep a separate lock file for publish so
+         it cannot rewrite the committed lock used by locked restore. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <NuGetLockFilePath Condition="'$(PublishSingleFile)' == 'true'">$(MSBuildProjectDirectory)\packages.publish.lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+</Project>

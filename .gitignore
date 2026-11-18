@@ -1,0 +1,21 @@
+**/bin/
+**/obj/
+.vs/
+artifacts/
+dist/
+*.user
+*.suo
+packages.publish.lock.json
+
+# Portable user data, reports, credentials and private signing material.
+**/Data/
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.pem
+*.snk
+*.cer
+*.crt

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><AssemblyName>PauseTestWorker</AssemblyName></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../src/OSCleaner.Core/OSCleaner.Core.csproj" /></ItemGroup>
+</Project>

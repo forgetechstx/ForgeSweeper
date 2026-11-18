@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <MicrosoftManagementDeployment-OutputWinMD>false</MicrosoftManagementDeployment-OutputWinMD>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../OSCleaner.Core/OSCleaner.Core.csproj" />
+    <PackageReference Include="Microsoft.WindowsPackageManager.ComInterop" Version="1.29.380" GeneratePathProperty="true" />
+    <!-- The package's ReferenceCopyLocalPaths item does not flow to consuming
+         projects. Carry only its small OOP activation factory into portable output. -->
+    <Content Include="$(PkgMicrosoft_WindowsPackageManager_ComInterop)/bin/win-x64/native/static/Microsoft.Management.Deployment.dll"
+             Link="Microsoft.Management.Deployment.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The unpackaged WinRT marshaler requires physical metadata beside the
+         executable. Also embed it so copying just OSCleaner.exe can restore it. -->
+    <Content Include="$(PkgMicrosoft_WindowsPackageManager_ComInterop)/lib/uap10.0/Microsoft.Management.Deployment.winmd"
+             Link="Microsoft.Management.Deployment.winmd" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <EmbeddedResource Include="$(PkgMicrosoft_WindowsPackageManager_ComInterop)/lib/uap10.0/Microsoft.Management.Deployment.winmd"
+                      LogicalName="OSCleaner.Windows.WinGetMetadata" />
+  </ItemGroup>
+</Project>

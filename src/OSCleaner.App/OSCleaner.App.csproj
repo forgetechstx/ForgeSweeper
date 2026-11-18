@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>OSCleaner</AssemblyName>
+    <Version>0.10.0</Version>
+    <Authors>forgetechstx</Authors>
+    <Company>Forge Technologies</Company>
+    <RepositoryUrl>https://github.com/forgetechstx/OSCleaner</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/forgetechstx/OSCleaner</PackageProjectUrl>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/OCS.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets/OCS.ico" />
+    <ProjectReference Include="../OSCleaner.Core/OSCleaner.Core.csproj" />
+    <ProjectReference Include="../OSCleaner.Windows/OSCleaner.Windows.csproj" />
+  </ItemGroup>
+</Project>

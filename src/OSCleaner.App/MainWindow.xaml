@@ -1,0 +1,290 @@
+<Window x:Class="OSCleaner.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="OSCleaner · Portable" Icon="Assets/OCS.ico" Width="1240" Height="850" MinWidth="1050" MinHeight="720" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13" Background="#F4F7F3">
+ <Grid>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="206"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Border Background="#122C29" Padding="18,30,18,22">
+   <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,35">
+     <StackPanel Orientation="Horizontal" Margin="9,0,0,0"><Border Background="#6DE0B3" CornerRadius="9" Width="32" Height="32"><TextBlock Text="O" FontSize="23" FontWeight="Bold" HorizontalAlignment="Center" Foreground="#123C30"/></Border><TextBlock Text="OSCleaner" Foreground="White" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center" Margin="9,0,0,0"/></StackPanel>
+     <TextBlock Text="A little room to breathe." Foreground="#93B3A8" Margin="10,13,0,0" FontSize="12"/>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" Margin="10,0,0,0"><TextBlock Text="PORTABLE / v0.10.0" Foreground="#83A99B" FontSize="10" FontWeight="Bold"/><TextBlock Text="Runs on your terms." Foreground="#C7D9D2" Margin="0,8,0,0"/><TextBlock Text="No install. No account." Foreground="#83A99B" FontSize="11" Margin="0,5,0,0"/></StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="MainNavigation">
+     <Button x:Name="CleanNav" Content="◇    Cleaner" Style="{StaticResource Nav}" Tag="Cleaner" Click="Navigate" Background="#25483E"/>
+     <Button Content="◈    Browser privacy" Style="{StaticResource Nav}" Tag="Browser" Click="Navigate"/>
+     <Button Content="▤    Storage explorer" Style="{StaticResource Nav}" Tag="Storage" Click="Navigate"/>
+     <Button Content="◷    App monitor" Style="{StaticResource Nav}" Tag="Monitor" Click="Navigate"/>
+     <Button Content="↗    Startup &amp; apps" Style="{StaticResource Nav}" Tag="System" Click="Navigate"/>
+     <Button x:Name="RepairNav" Content="✧    System repair" Style="{StaticResource Nav}" Tag="Repair" Click="Navigate"/>
+     <Button x:Name="DriverNav" Content="⇄    Driver updates" Style="{StaticResource Nav}" Tag="Drivers" Click="Navigate"/>
+     <Button x:Name="SoftwareNav" Content="↻    Software updates" Style="{StaticResource Nav}" Tag="Software" Click="Navigate"/>
+     <Button Content="♲    Recycle Bin" Style="{StaticResource Nav}" Tag="Recycle" Click="Navigate"/>
+     <Button Content="☷    Activity history" Style="{StaticResource Nav}" Tag="Activity" Click="Navigate"/>
+     <Button Content="⚙    Preferences" Style="{StaticResource Nav}" Tag="Settings" Click="Navigate"/>
+    </StackPanel></ScrollViewer>
+   </DockPanel>
+  </Border>
+  <Grid Grid.Column="1" Margin="32,27,32,20">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Grid Margin="0,0,0,23"><StackPanel><TextBlock x:Name="PageEyebrow" Text="YOUR PC, A LITTLE LIGHTER" FontSize="10" FontWeight="Bold" Foreground="#71897E"/><TextBlock x:Name="PageTitle" Text="Make space for what matters." FontSize="28" FontWeight="SemiBold" Margin="0,6,0,0"/></StackPanel><Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="#E4F0E7" CornerRadius="12" Padding="12,6"><TextBlock Text="●  Portable · No account" FontSize="11" Foreground="#28634F"/></Border></Grid>
+   <Grid Grid.Row="1">
+    <Grid x:Name="CleanerPage">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <Border Style="{StaticResource Card}" Background="#E9F3EB" BorderBrush="#D4E6D7" Margin="0,0,0,16">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <StackPanel><TextBlock x:Name="ScanHeadline" Text="A fresh start begins with a scan." FontSize="21" FontWeight="SemiBold"/><TextBlock x:Name="ScanDescription" Text="Find temporary files and old caches. Review everything before cleaning." Foreground="#527163" Margin="0,8,20,0" TextWrapping="Wrap"/><TextBlock x:Name="LastScanText" Text="Your personal files, passwords and bookmarks stay yours." Foreground="#698476" FontSize="11" Margin="0,12,0,0"/></StackPanel>
+       <StackPanel Grid.Column="1" VerticalAlignment="Center"><Button x:Name="ScanButton" Content="Scan this PC   →" Style="{StaticResource Primary}" Click="ScanClick" MinWidth="153"/><Button x:Name="CancelButton" Content="Cancel" Click="CancelClick" Visibility="Collapsed" Margin="0,7,0,0"/></StackPanel>
+      </Grid>
+     </Border>
+     <Grid Grid.Row="1" Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="18,14"><StackPanel><TextBlock Text="READY TO CLEAR" FontSize="10" Foreground="#6C8278" FontWeight="Bold"/><TextBlock x:Name="TotalSize" Text="—" FontSize="27" FontWeight="SemiBold" Margin="0,4,0,0"/><TextBlock x:Name="FileCount" Text="Run a scan to find files" Foreground="#728478" FontSize="11"/></StackPanel></Border>
+      <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,10,0" Padding="18,14"><StackPanel><TextBlock Text="SYSTEM DRIVE" FontSize="10" Foreground="#6C8278" FontWeight="Bold"/><TextBlock x:Name="DriveFree" Text="—" FontSize="27" FontWeight="SemiBold" Margin="0,4,0,0"/><TextBlock x:Name="DriveCapacity" Text="Reading available space" Foreground="#728478" FontSize="11"/></StackPanel></Border>
+      <Border Grid.Column="2" Style="{StaticResource Card}" Padding="18,14"><StackPanel><TextBlock Text="CLEANED THIS SESSION" FontSize="10" Foreground="#6C8278" FontWeight="Bold"/><TextBlock x:Name="SessionCleaned" Text="0 B" FontSize="27" FontWeight="SemiBold" Margin="0,4,0,0"/><TextBlock Text="Only successfully deleted files" Foreground="#728478" FontSize="11"/></StackPanel></Border>
+     </Grid>
+     <Border Grid.Row="2" Style="{StaticResource Card}" Padding="18,14">
+      <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <Grid Margin="0,0,0,10"><TextBlock Text="Your cleanup plan" FontSize="17" FontWeight="SemiBold"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="Categories" Click="CategoriesClick" Padding="12,6" Margin="0,0,6,0"/><Button x:Name="ReviewButton" Content="Review files" Click="ReviewClick" Padding="12,6" IsEnabled="False"/></StackPanel></Grid>
+       <ScrollViewer x:Name="CategoryScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"><ItemsControl x:Name="CategoryList"><ItemsControl.ItemTemplate><DataTemplate><Border BorderBrush="#EDF1EB" BorderThickness="0,0,0,1" Padding="2,10"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions><CheckBox IsChecked="{Binding Selected, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}" VerticalAlignment="Center"/><StackPanel Grid.Column="1"><StackPanel Orientation="Horizontal"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding Group}" FontSize="10" Foreground="#6D8176" Margin="12,2,0,0"/></StackPanel><TextBlock Text="{Binding Description}" Foreground="#76867C" FontSize="11" Margin="0,4,12,0" TextWrapping="Wrap"/></StackPanel><TextBlock Grid.Column="2" Text="{Binding Summary}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#4E6D5C"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+       <Grid x:Name="ReviewPanel" Grid.Row="1" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><Grid Margin="0,0,0,6"><TextBlock Text="Filter path" VerticalAlignment="Center" Foreground="#698172"/><TextBox x:Name="FileSearch" TextChanged="FilterFiles" Width="240" Margin="65,0,0,0" HorizontalAlignment="Left" ToolTip="Filter by file path" AutomationProperties.Name="Filter files by path" Padding="7"/><StackPanel HorizontalAlignment="Right" Orientation="Horizontal"><Button Content="Select visible" Click="SelectVisible" Padding="10,6" Margin="0,0,5,0"/><Button Content="Clear visible" Click="ClearVisible" Padding="10,6"/></StackPanel></Grid><DataGrid Grid.Row="1" x:Name="FilesGrid" SelectionMode="Extended"><DataGrid.Columns><DataGridCheckBoxColumn Header="Use" Binding="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" Width="42"/><DataGridTextColumn Header="Category" Binding="{Binding File.Category}" Width="135" IsReadOnly="True"/><DataGridTextColumn Header="File path" Binding="{Binding File.FullPath}" Width="*" IsReadOnly="True"/><DataGridTextColumn Header="Size" Binding="{Binding Size}" SortMemberPath="File.SizeBytes" Width="85" IsReadOnly="True"/></DataGrid.Columns></DataGrid></Grid>
+       <StackPanel Grid.Row="2" Margin="0,12,0,0"><Expander x:Name="NoticesExpander" Header="Scan notes" Visibility="Collapsed" Margin="0,0,0,9"><TextBox x:Name="NoticesText" IsReadOnly="True" MaxHeight="95" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="#F8FAF7"/></Expander><Grid><TextBlock x:Name="SelectionText" Text="Files newer than 24 hours are protected by default." VerticalAlignment="Center" Foreground="#738177" FontSize="11"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button x:Name="ExportButton" Content="Export report" Click="ExportClick" IsEnabled="False" Margin="0,0,8,0" Padding="13,10"/><Button x:Name="CleanButton" Content="Clean selected" Style="{StaticResource Primary}" Click="CleanClick" IsEnabled="False" Padding="16,10"/></StackPanel></Grid></StackPanel>
+      </Grid>
+     </Border>
+    </Grid>
+    <Grid x:Name="StoragePage" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><Border Style="{StaticResource Card}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Understand where your space goes." FontSize="21" FontWeight="SemiBold"/><TextBlock Text="Choose a folder to find large files or identical copies. Results are read-only." Foreground="#6C8075" Margin="0,7,0,15"/><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBox x:Name="FolderPath" IsReadOnly="True"/><Button Grid.Column="1" Content="Browse…" Click="BrowseFolder" Margin="8,0,0,0"/><Button Grid.Column="2" Content="Large files" Click="AnalyzeClick" Margin="8,0,0,0" Style="{StaticResource Primary}"/><Button Grid.Column="3" Content="Duplicates" Click="DuplicatesClick" Margin="8,0,0,0"/></Grid><TextBlock x:Name="StorageSummary" Text="Start with a folder you want to explore." Foreground="#698172" Margin="0,14,0,0"/><Button x:Name="StorageCancel" Content="Cancel analysis" Click="CancelClick" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,10,0,0"/></StackPanel></Border><Border Grid.Row="1" Style="{StaticResource Card}" Padding="12"><DataGrid x:Name="StorageGrid" IsReadOnly="True"><DataGrid.Columns><DataGridTextColumn Header="File" Binding="{Binding Path}" Width="*"/><DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="100"/><DataGridTextColumn Header="Details" Binding="{Binding Detail}" Width="180"/></DataGrid.Columns></DataGrid></Border></Grid>
+    <Grid x:Name="BrowserPage" Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <Border Style="{StaticResource Card}" Background="#E9F3EB" BorderBrush="#D4E6D7" Margin="0,0,0,16" Padding="20,16">
+      <StackPanel>
+       <TextBlock Text="A fresh start for your browser." FontSize="21" FontWeight="SemiBold"/>
+       <TextBlock Text="Saved passwords, bookmarks and downloaded files stay. Choose which local data to remove." Foreground="#527163" Margin="0,7,0,12" TextWrapping="Wrap"/>
+       <WrapPanel x:Name="BrowserOptions">
+        <CheckBox x:Name="BrowserCookies" Content="Cookies — may sign you out" Checked="BrowserOptionsChanged" Unchecked="BrowserOptionsChanged" Margin="0,0,25,7"/>
+        <CheckBox x:Name="BrowserHistory" Content="Browsing history" Checked="BrowserOptionsChanged" Unchecked="BrowserOptionsChanged" Margin="0,0,0,7"/>
+       </WrapPanel>
+       <TextBlock Text="All dates in selected categories. Manual only; excluded from schedules. Firefox history also clears unbookmarked download-list entries." FontSize="11" Foreground="#698476" TextWrapping="Wrap"/>
+       <TextBlock Text="Close every browser window and background process first. Sync can restore records; local cleanup is not guaranteed secure erasure." FontSize="11" Foreground="#698476" TextWrapping="Wrap" Margin="0,5,0,0"/>
+      </StackPanel>
+     </Border>
+     <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="235"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,14,0">
+       <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <TextBlock Text="Browser profiles" FontSize="17" FontWeight="SemiBold"/>
+        <TextBlock Grid.Row="1" x:Name="BrowserProfileSummary" Foreground="#698172" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,10"/>
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+         <ItemsControl x:Name="BrowserProfiles"><ItemsControl.ItemTemplate><DataTemplate>
+          <StackPanel><CheckBox IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,8,0,8" ToolTip="{Binding Profile.RootPath}" AutomationProperties.Name="{Binding Name}">
+           <StackPanel Margin="5,0,0,0"><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Detail}" Foreground="#728478" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"/></StackPanel>
+          </CheckBox>
+          <TextBlock Text="Keep cookies for domains (includes subdomains)" TextWrapping="Wrap" FontSize="11"/>
+          <TextBox Text="{Binding KeepText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="65" VerticalScrollBarVisibility="Auto" TextChanged="CookieKeepTextChanged" AutomationProperties.Name="Kept cookie domains, one per line"/>
+          <Button Content="Save keep list" Click="SaveCookieKeepClick" Margin="0,4,0,12"/>
+          </StackPanel>
+         </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        </ScrollViewer>
+        <Button Grid.Row="3" x:Name="BrowserRefreshButton" Content="Refresh profiles" Click="RefreshBrowserProfilesClick" Margin="0,12,0,0"/>
+       </Grid>
+      </Border>
+      <Border Grid.Column="1" Style="{StaticResource Card}" Padding="16">
+       <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid><TextBlock Text="Review browser data" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/><Button x:Name="BrowserPreviewButton" Content="Preview data" Click="BrowserPreviewClick" HorizontalAlignment="Right" Style="{StaticResource Primary}" IsEnabled="False" Padding="14,9"/></Grid>
+        <TextBlock Grid.Row="1" x:Name="BrowserSummary" Text="Choose profiles and data, then preview what can be cleaned." TextWrapping="Wrap" Foreground="#698172" Margin="0,12,0,10"/>
+        <DataGrid Grid.Row="2" x:Name="BrowserReviewGrid" AutomationProperties.Name="Browser privacy preview">
+         <DataGrid.Columns>
+          <DataGridCheckBoxColumn Header="Use" Binding="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" Width="42"/>
+          <DataGridTextColumn Header="Browser" Binding="{Binding Browser}" Width="*" MinWidth="95" IsReadOnly="True"/>
+          <DataGridTextColumn Header="Profile" Binding="{Binding Profile}" Width="*" MinWidth="75" IsReadOnly="True"/>
+          <DataGridTextColumn Header="Data" Binding="{Binding Data}" Width="75" IsReadOnly="True"/>
+          <DataGridTextColumn Header="Cookies / visits" Binding="{Binding Count}" SortMemberPath="Candidate.Records" Width="175" IsReadOnly="True"/>
+         </DataGrid.Columns>
+        </DataGrid>
+        <Expander Grid.Row="3" x:Name="BrowserNotes" Header="Results and skipped items" Visibility="Collapsed" Margin="0,10,0,0"><TextBox x:Name="BrowserNotesText" IsReadOnly="True" MaxHeight="115" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="#F8FAF7" FontSize="11"/></Expander>
+        <StackPanel Grid.Row="4" Margin="0,12,0,0">
+         <TextBlock x:Name="BrowserSelection" Text="Preview required before cleaning." Foreground="#738177" FontSize="11" Margin="0,0,0,9" TextWrapping="Wrap"/>
+         <WrapPanel HorizontalAlignment="Right"><Button x:Name="BrowserCancel" Content="Cancel" Click="CancelClick" Visibility="Collapsed" Padding="12,9" Margin="0,0,7,5"/><Button x:Name="BrowserExportButton" Content="Export results" Click="BrowserExportClick" IsEnabled="False" Padding="12,9" Margin="0,0,7,5"/><Button x:Name="BrowserCleanButton" Content="Clean reviewed data" Click="BrowserCleanClick" Style="{StaticResource Primary}" IsEnabled="False" Padding="14,9" Margin="0,0,0,5"/></WrapPanel>
+        </StackPanel>
+       </Grid>
+      </Border>
+     </Grid>
+    </Grid>
+    <Grid x:Name="MonitorPage" Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+      <StackPanel>
+       <TextBlock Text="Give busy apps a breather." FontSize="21" FontWeight="SemiBold"/>
+       <TextBlock Text="Watch CPU and memory use, then pause a selected process for a limited time." TextWrapping="Wrap" Foreground="#6C8075" Margin="0,8,0,15"/>
+       <WrapPanel>
+        <ComboBox x:Name="PauseDuration" SelectedIndex="1" Width="135" Padding="8" Margin="0,0,8,8" AutomationProperties.Name="Pause duration">
+         <ComboBoxItem Content="5 minutes" Tag="5"/><ComboBoxItem Content="15 minutes" Tag="15"/><ComboBoxItem Content="30 minutes" Tag="30"/>
+        </ComboBox>
+        <Button x:Name="PauseButton" Content="Pause selected" Click="PauseSelectedClick" Style="{StaticResource Primary}" IsEnabled="False" Margin="0,0,8,8"/>
+        <Button x:Name="ResumeButton" Content="Resume selected" Click="ResumeSelectedClick" IsEnabled="False" Margin="0,0,8,8"/>
+        <Button x:Name="ResumeAllButton" Content="Resume all" Click="ResumeAllClick" IsEnabled="False" Margin="0,0,8,8"/>
+        <Button Content="Task Manager ↗" Click="TaskManagerClick" Margin="0,0,0,8"/>
+       </WrapPanel>
+       <TextBlock x:Name="PauseSupportText" Foreground="#28634F" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
+       <TextBlock Text="Pausing stops work; it does not close the app or guarantee that RAM is freed. Related processes stay running." FontSize="11" Foreground="#78877D" Margin="0,6,0,0" TextWrapping="Wrap"/>
+      </StackPanel>
+     </Border>
+     <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12">
+      <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <TextBlock x:Name="MonitorSummary" Text="Reading live resource use…" Foreground="#698172" Margin="7,0,0,10"/>
+       <DataGrid Grid.Row="1" x:Name="MonitorGrid" IsReadOnly="True" SelectionMode="Single" SelectionChanged="ProcessSelectionChanged" AutomationProperties.Name="Running processes">
+        <DataGrid.Columns>
+         <DataGridTextColumn Header="Process" Binding="{Binding Name}" Width="*" MinWidth="130"/>
+         <DataGridTextColumn Header="CPU" Binding="{Binding Cpu}" SortMemberPath="CpuPercent" Width="90"/>
+         <DataGridTextColumn Header="Memory" Binding="{Binding Memory}" SortMemberPath="MemoryBytes" Width="100"/>
+         <DataGridTextColumn Header="PID" Binding="{Binding Id}" Width="80"/>
+         <DataGridTextColumn Header="Status" Binding="{Binding State}" Width="180"/>
+        </DataGrid.Columns>
+       </DataGrid>
+       <TextBlock Grid.Row="2" x:Name="ProcessSelectionText" Text="Select a process to see whether it can be paused." TextWrapping="Wrap" Foreground="#698172" FontSize="11" Margin="7,12,7,0"/>
+      </Grid>
+     </Border>
+    </Grid>
+    <Grid x:Name="SystemPage" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><Border Style="{StaticResource Card}" Margin="0,0,0,16"><StackPanel><TextBlock Text="A clear view of your installed apps." FontSize="21" FontWeight="SemiBold"/><TextBlock Text="Inspect startup entries and installed desktop software. Open Windows settings to make changes." Foreground="#6C8075" Margin="0,8,0,15" TextWrapping="Wrap"/><WrapPanel><Button Content="Startup entries" Click="LoadStartup" Margin="0,0,8,8"/><Button Content="Installed apps" Click="LoadApps" Margin="0,0,8,8"/><Button Content="Startup settings ↗" Click="OpenStartup" Margin="0,0,8,8"/><Button Content="Uninstall apps ↗" Click="OpenApps" Margin="0,0,8,8"/><Button Content="Windows Update ↗" Click="OpenUpdates" Margin="0,0,8,8"/></WrapPanel><TextBlock x:Name="SystemSummary" Foreground="#698172"/></StackPanel></Border><Border Grid.Row="1" Style="{StaticResource Card}" Padding="12"><DataGrid x:Name="SystemGrid" IsReadOnly="True"><DataGrid.Columns><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="230"/><DataGridTextColumn Header="Details" Binding="{Binding Details}" Width="*"/><DataGridTextColumn Header="Source / publisher" Binding="{Binding Source}" Width="180"/></DataGrid.Columns></DataGrid></Border></Grid>
+    <Grid x:Name="RepairPage" Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <Border Style="{StaticResource Card}" Background="#E9F3EB" BorderBrush="#D4E6D7" Margin="0,0,0,14" Padding="20,16">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <StackPanel Margin="0,0,20,0">
+        <TextBlock Text="Check Windows. Review every repair." FontSize="21" FontWeight="SemiBold"/>
+        <TextBlock x:Name="RepairAccess" Text="Checking access…" FontWeight="SemiBold" Foreground="#28634F" Margin="0,8,0,6" TextWrapping="Wrap"/>
+        <TextBlock x:Name="RepairReadiness" Text="Open this page to read local readiness information." Foreground="#527163" FontSize="12" TextWrapping="Wrap"/>
+        <TextBlock x:Name="RepairReadinessNotes" Foreground="#698476" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
+       </StackPanel>
+       <StackPanel Grid.Column="1" VerticalAlignment="Center" Width="200">
+        <Button x:Name="RepairElevateButton" Content="Open administrator&#x0a;repair workspace" Click="RepairElevateClick" Style="{StaticResource Primary}" IsEnabled="False"/>
+        <Button x:Name="RepairRefreshButton" Content="Refresh readiness" Click="RepairRefreshClick" Margin="0,8,0,0"/>
+        <TextBlock Text="Same portable app. Windows asks for permission. No checks start automatically." FontSize="11" TextWrapping="Wrap" Foreground="#698476" Margin="0,8,0,0"/>
+       </StackPanel>
+      </Grid>
+     </Border>
+     <Border Grid.Row="1" Style="{StaticResource Card}" Padding="18,14">
+      <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,15,0"><TextBlock Text="Diagnostics first" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Checks request no repairs. Windows still writes diagnostic logs and may update health flags." FontSize="11" Foreground="#698172" TextWrapping="Wrap" Margin="0,5,0,10"/>
+         <ComboBox x:Name="RepairMode" SelectedIndex="0" Padding="8" MaxWidth="410" HorizontalAlignment="Left" AutomationProperties.Name="Windows diagnostics to run">
+          <ComboBoxItem Content="Full check: component store + protected files"/>
+          <ComboBoxItem Content="Component store: DISM /ScanHealth"/>
+          <ComboBoxItem Content="Protected files: SFC /verifyonly"/>
+          <ComboBoxItem Content="Quick check: existing component-store flags only"/>
+         </ComboBox>
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Bottom"><Button x:Name="RepairDiagnoseButton" Content="Run diagnostics" Style="{StaticResource Primary}" Click="RepairDiagnoseClick" IsEnabled="False"/><Button x:Name="RepairStopButton" Content="Stop after current check" Click="CancelClick" Margin="0,7,0,0" Visibility="Collapsed"/></StackPanel>
+       </Grid>
+       <StackPanel Grid.Row="1" Margin="0,12,0,9"><TextBlock x:Name="RepairRunStatus" Text="Nothing has run yet. Select a diagnostic check to begin." Foreground="#527163" TextWrapping="Wrap"/><TextBlock x:Name="RepairElapsed" Foreground="#698172" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
+       <DataGrid Grid.Row="2" x:Name="RepairResultsGrid" Height="112" IsReadOnly="True" SelectionMode="Single" SelectionChanged="RepairSelectionChanged" AutomationProperties.Name="System repair diagnostic results">
+        <DataGrid.Columns><DataGridTextColumn Header="Check / action" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Finding" Binding="{Binding Finding}" Width="150"/><DataGridTextColumn Header="Exit code" Binding="{Binding ExitCode}" Width="180"/></DataGrid.Columns>
+       </DataGrid>
+       <TextBox Grid.Row="3" x:Name="RepairOutput" IsReadOnly="True" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="#F8FAF7" Margin="0,8,0,0" MinHeight="65" AutomationProperties.Name="Selected Windows diagnostic output"/>
+       <Grid Grid.Row="4" Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock Text="Review the Windows output before choosing a repair. No automatic repair, restart or undo." Foreground="#738177" FontSize="11" TextWrapping="Wrap" Margin="0,0,15,0" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal"><Button x:Name="RepairExportButton" Content="Export results" Click="RepairExportClick" IsEnabled="False" Margin="0,0,7,0" Padding="12,9"/><Button x:Name="RepairReviewButton" Content="Review repair…" Click="RepairReviewClick" Style="{StaticResource Primary}" IsEnabled="False" Padding="14,9"/></StackPanel>
+       </Grid>
+      </Grid>
+     </Border>
+    </Grid>
+    <Grid x:Name="DriverPage" Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <Border Style="{StaticResource Card}" Background="#E9F3EB" BorderBrush="#D4E6D7" Margin="0,0,0,14" Padding="20,16">
+      <StackPanel>
+       <TextBlock Text="Windows sources. Your decision." FontSize="21" FontWeight="SemiBold"/>
+       <TextBlock Text="Check available drivers through your configured Windows Update source. No driver package is downloaded or installed during a check." TextWrapping="Wrap" Foreground="#527163" Margin="0,7,0,8"/>
+       <TextBlock x:Name="DriverReadiness" Text="Reading local readiness…" FontSize="11" TextWrapping="Wrap" Foreground="#698476" Margin="0,0,0,12"/>
+       <WrapPanel><Button x:Name="DriverCheckButton" Content="Check for updates" Style="{StaticResource Primary}" Click="DriverCheckClick" Margin="0,0,8,5"/><Button x:Name="DriverRefreshButton" Content="Refresh installed devices" Click="DriverRefreshClick" Margin="0,0,8,5"/><Button x:Name="DriverWindowsUpdateButton" Content="Open Windows Update" Click="OpenUpdates" Margin="0,0,8,5"/><Button x:Name="DriverElevateButton" Content="Open administrator workspace" Click="DriverElevateClick" Margin="0,0,0,5"/></WrapPanel>
+       <TextBlock Text="Changes are limited to supported peripherals. System, storage, network, display and uncertain device stacks are left to Windows or your manufacturer." FontSize="11" Foreground="#698476" TextWrapping="Wrap" Margin="0,5,0,0"/>
+      </StackPanel>
+     </Border>
+     <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16,14">
+      <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <WrapPanel><Button x:Name="DriverUpdatesTab" Content="Available updates" Click="DriverUpdatesClick" Padding="13,7" Margin="0,0,8,0"/><Button x:Name="DriverInstalledTab" Content="Installed drivers &amp; rollback" Click="DriverInstalledClick" Padding="13,7"/></WrapPanel>
+       <TextBlock Grid.Row="1" x:Name="DriverStatus" Text="Start with a check or read the installed-device inventory. Online checks send normal device applicability information to the configured Windows Update source." Foreground="#527163" TextWrapping="Wrap" Margin="0,10,0,10"/>
+       <DataGrid Grid.Row="2" x:Name="DriverUpdateGrid" IsReadOnly="True" SelectionMode="Single" SelectionChanged="DriverSelectionChanged" AutomationProperties.Name="Available driver updates">
+        <DataGrid.Columns><DataGridTextColumn Header="Available update" Binding="{Binding Title}" Width="*"/><DataGridTextColumn Header="Matched device" Binding="{Binding Device}" Width="220"/><DataGridTextColumn Header="Review" Binding="{Binding Eligibility}" Width="175"/></DataGrid.Columns>
+       </DataGrid>
+       <DataGrid Grid.Row="2" x:Name="DriverInventoryGrid" Visibility="Collapsed" IsReadOnly="True" SelectionMode="Single" SelectionChanged="DriverSelectionChanged" AutomationProperties.Name="Installed drivers">
+        <DataGrid.Columns><DataGridTextColumn Header="Device" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Installed version" Binding="{Binding Version}" Width="170"/><DataGridTextColumn Header="Provider" Binding="{Binding Provider}" Width="175"/></DataGrid.Columns>
+       </DataGrid>
+       <TextBox Grid.Row="3" x:Name="DriverDetails" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#F8FAF7" Margin="0,10,0,0" FontSize="11" MinHeight="70" AutomationProperties.Name="Driver details and license terms"/>
+       <CheckBox Grid.Row="4" x:Name="DriverLicense" Content="I have read and accept the displayed license terms for this selected update." Visibility="Collapsed" Checked="DriverLicenseChanged" Unchecked="DriverLicenseChanged" Margin="0,9,0,0"/>
+       <Grid Grid.Row="5" Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock Text="A verified recovery export precedes changes. Windows rollback depends on a retained previous driver and may be unavailable." TextWrapping="Wrap" FontSize="11" Foreground="#738177" VerticalAlignment="Center" Margin="0,0,15,0"/>
+        <WrapPanel Grid.Column="1" HorizontalAlignment="Right"><Button x:Name="DriverStopButton" Content="Stop when safe" Click="CancelClick" Visibility="Collapsed" Padding="12,9" Margin="0,0,7,5"/><Button x:Name="DriverExportButton" Content="Export result" Click="DriverExportClick" IsEnabled="False" Padding="12,9" Margin="0,0,7,5"/><Button x:Name="DriverInstallButton" Content="Review installation…" Click="DriverInstallClick" Style="{StaticResource Primary}" IsEnabled="False" Padding="14,9" Margin="0,0,0,5"/><Button x:Name="DriverRollbackButton" Content="Review rollback…" Click="DriverRollbackClick" Style="{StaticResource Primary}" IsEnabled="False" Visibility="Collapsed" Padding="14,9" Margin="0,0,0,5"/></WrapPanel>
+       </Grid>
+      </Grid>
+     </Border>
+    </Grid>
+    <Grid x:Name="SoftwarePage" Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <Border Style="{StaticResource Card}" Background="#E9F3EB" BorderBrush="#D4E6D7" Margin="0,0,0,14" Padding="20,16">
+      <StackPanel>
+       <TextBlock Text="Your apps. Your approval." FontSize="21" FontWeight="SemiBold"/>
+       <TextBlock Text="Check supported installed apps through the existing official WinGet community catalog. Every update needs a separate review." Foreground="#527163" TextWrapping="Wrap" Margin="0,7,0,8"/>
+       <TextBlock x:Name="SoftwareReadiness" Text="Open this page to check local WinGet readiness." Foreground="#698476" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10"/>
+       <WrapPanel><Button x:Name="SoftwareCheckButton" Content="Check for updates" Click="SoftwareCheckClick" Style="{StaticResource Primary}" IsEnabled="False" Margin="0,0,8,5"/><Button x:Name="SoftwareRefreshButton" Content="Refresh readiness" Click="SoftwareRefreshClick" Margin="0,0,0,5"/></WrapPanel>
+       <TextBlock Text="Manual only. Checking contacts the catalog and lets WinGet write its cache and logs. It does not install apps, add sources, or accept source agreements." Foreground="#698476" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
+      </StackPanel>
+     </Border>
+     <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16,14">
+      <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="1.15*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <TextBlock x:Name="SoftwareStatus" Text="No check has run. Select Check for updates when you are ready." Foreground="#527163" TextWrapping="Wrap" Margin="0,0,0,10"/>
+       <DataGrid Grid.Row="1" x:Name="SoftwareGrid" IsReadOnly="True" SelectionMode="Single" SelectionChanged="SoftwareSelectionChanged" AutomationProperties.Name="Available software updates">
+        <DataGrid.Columns>
+         <DataGridTextColumn Header="App" Binding="{Binding Name}" Width="*" MinWidth="120"/>
+         <DataGridTextColumn Header="Installed" Binding="{Binding InstalledVersion}" Width="100"/>
+         <DataGridTextColumn Header="Available" Binding="{Binding AvailableVersion}" Width="100"/>
+         <DataGridTextColumn Header="Publisher" Binding="{Binding Publisher}" Width="150"/>
+         <DataGridTextColumn Header="Review" Binding="{Binding Eligibility}" Width="165"/>
+        </DataGrid.Columns>
+       </DataGrid>
+       <TextBox Grid.Row="2" x:Name="SoftwareDetails" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="#F8FAF7" Margin="0,10,0,0" FontSize="11" MinHeight="65" AutomationProperties.Name="Software update details and package agreements"/>
+       <CheckBox Grid.Row="3" x:Name="SoftwareAgreements" Visibility="Collapsed" Checked="SoftwareAgreementsChanged" Unchecked="SoftwareAgreementsChanged" Margin="0,9,0,0"><TextBlock Text="I have read and accept the displayed package agreements for this selected update." TextWrapping="Wrap"/></CheckBox>
+       <Grid Grid.Row="4" Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock Text="Save your work and close the selected app. Vendor installers may close apps, replace an old version or require a restart. No guaranteed rollback." Foreground="#738177" FontSize="11" TextWrapping="Wrap" Margin="0,0,15,0" VerticalAlignment="Center"/>
+        <WrapPanel Grid.Column="1" HorizontalAlignment="Right"><Button x:Name="SoftwareStopButton" Content="Stop when safe" Click="CancelClick" Visibility="Collapsed" Padding="12,9" Margin="0,0,7,5"/><Button x:Name="SoftwareExportButton" Content="Export result" Click="SoftwareExportClick" IsEnabled="False" Padding="12,9" Margin="0,0,7,5"/><Button x:Name="SoftwareInstallButton" Content="Review update…" Click="SoftwareInstallClick" Style="{StaticResource Primary}" IsEnabled="False" Padding="14,9" Margin="0,0,0,5"/></WrapPanel>
+       </Grid>
+      </Grid>
+     </Border>
+    </Grid>
+    <Grid x:Name="RecyclePage" Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
+      <TextBlock Text="Your Recycle Bin, reviewed first." FontSize="21" FontWeight="SemiBold"/>
+      <TextBlock Text="Preview your Windows Recycle Bin by drive. Select one drive to permanently empty its entire bin. Run OSCleaner normally, without administrator access." TextWrapping="Wrap" Margin="0,8,0,10"/>
+      <WrapPanel><Button x:Name="RecyclePreviewButton" Content="Preview Recycle Bin" Click="RecyclePreviewClick" Style="{StaticResource Primary}" Margin="0,0,8,0"/><Button x:Name="RecycleOpenButton" Content="Inspect in Windows" Click="RecycleOpenClick"/></WrapPanel>
+      <TextBlock x:Name="RecycleSummary" Text="No preview yet. Nothing will be deleted automatically." TextWrapping="Wrap" Margin="0,12,0,0"/>
+     </StackPanel></Border>
+     <DataGrid Grid.Row="1" x:Name="RecycleGrid" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" SelectionChanged="RecycleSelectionChanged">
+      <DataGrid.Columns><DataGridTextColumn Header="Drive" Binding="{Binding Drive.Root}" Width="100"/><DataGridTextColumn Header="Items" Binding="{Binding Drive.Items}" Width="120"/><DataGridTextColumn Header="Reported size" Binding="{Binding Size}" Width="150"/><DataGridTextColumn Header="Availability" Binding="{Binding Availability}" Width="*"/></DataGrid.Columns>
+     </DataGrid>
+     <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,14,0,0"><StackPanel>
+      <TextBlock Text="Permanent deletion has no undo. Cleaner age limits and exclusions do not apply here. Windows empties the whole selected bin, not a fixed list of previewed files; other apps may add or restore items concurrently. Count/size checks cannot detect same-size replacements. Inspect or restore needed items in Windows first. This is not secure erasure." TextWrapping="Wrap"/>
+      <CheckBox x:Name="RecycleAcknowledge" Content="I understand: permanently empty the entire selected drive's Recycle Bin." Checked="RecycleAcknowledgementChanged" Unchecked="RecycleAcknowledgementChanged" Margin="0,12,0,12"/>
+      <WrapPanel><Button x:Name="RecycleEmptyButton" Content="Review permanent deletion…" Style="{StaticResource Primary}" Click="RecycleEmptyClick" IsEnabled="False" Margin="0,0,8,0"/><Button x:Name="RecycleExportButton" Content="Export last result" Click="RecycleExportClick" IsEnabled="False"/></WrapPanel>
+      <TextBlock x:Name="RecycleResultText" TextWrapping="Wrap" Margin="0,12,0,0"/>
+     </StackPanel></Border>
+    </Grid>
+    <Grid x:Name="ActivityPage" Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="150"/></Grid.RowDefinitions>
+     <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
+      <TextBlock Text="Portable activity history" FontSize="21" FontWeight="SemiBold"/>
+      <TextBlock Text="Saved in Data/Activity beside the app. Started entries have no recorded final outcome; they may still be running or interrupted. Detailed operation reports remain in Data/Reports." TextWrapping="Wrap" Margin="0,8,0,10"/>
+      <WrapPanel><Button Content="Refresh history" Click="ActivityRefreshClick" Margin="0,0,8,0"/><Button Content="Export displayed history" Click="ActivityExportClick" Margin="0,0,8,0"/><Button Content="Export selected activity" Click="ActivityExportSelectedClick" Margin="0,0,8,0"/><Button Content="Export detailed report" Click="ActivityExportDetailClick"/></WrapPanel>
+      <TextBlock x:Name="ActivitySummary" TextWrapping="Wrap" Margin="0,10,0,0"/>
+     </StackPanel></Border>
+     <DataGrid Grid.Row="1" x:Name="ActivityGrid" IsReadOnly="True" SelectionMode="Single" SelectionChanged="ActivitySelectionChanged" AutoGenerateColumns="False">
+      <DataGrid.Columns><DataGridTextColumn Header="Started (local)" Binding="{Binding Started}" Width="150"/><DataGridTextColumn Header="Activity" Binding="{Binding Record.Activity}" Width="*"/><DataGridTextColumn Header="Trigger" Binding="{Binding Record.Trigger}" Width="130"/><DataGridTextColumn Header="Result" Binding="{Binding Record.Outcome}" Width="170"/></DataGrid.Columns>
+     </DataGrid>
+     <TextBox Grid.Row="2" x:Name="ActivityDetails" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0" AutomationProperties.Name="Activity result details"/>
+    </Grid>
+    <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel>
+     <Border Style="{StaticResource Card}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Cleaning preferences" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Minimum file age" Margin="0,17,0,6"/><ComboBox x:Name="AgeSelect" SelectedIndex="0" Width="260" HorizontalAlignment="Left" Padding="9"><ComboBoxItem Content="24 hours — recommended" Tag="24"/><ComboBoxItem Content="7 days — conservative" Tag="168"/></ComboBox><TextBlock Text="Excluded files and folders (one absolute path per line)" Margin="0,16,0,7"/><TextBox x:Name="ExclusionsBox" AcceptsReturn="True" Height="95" VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap"/><TextBlock Text="Exclusions also protect everything inside a folder. Changes require a new scan." Foreground="#728478" FontSize="11" Margin="0,7,0,0"/></StackPanel></Border>
+     <Border Style="{StaticResource Card}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Monitoring &amp; schedule" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Runs only while OSCleaner is open. Closing the app stops monitoring and scheduled jobs." Foreground="#728478" Margin="0,8,0,14" TextWrapping="Wrap"/><CheckBox x:Name="MonitorEnabled" Content="Monitor cleanup size every 15 minutes (scan only)" Margin="0,0,0,14"/><CheckBox x:Name="ScheduleEnabled" Content="Run a scheduled job daily at" Margin="0,0,0,8"/><StackPanel Orientation="Horizontal"><TextBox x:Name="ScheduleTime" Text="18:00" Width="80"/><ComboBox x:Name="ScheduleAction" SelectedIndex="0" Width="250" Margin="12,0,0,0" Padding="8"><ComboBoxItem Content="Scan and notify in the app"/><ComboBoxItem Content="Clean default cache categories"/></ComboBox></StackPanel><TextBlock Text="Scheduled cleaning uses default cache categories, your exclusions and age limit. Privacy categories are always excluded." Foreground="#728478" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0"/><TextBlock x:Name="ScheduleStatus" Text="No schedule active." Margin="0,12,0,0" Foreground="#28634F"/></StackPanel></Border>
+     <Border Style="{StaticResource Card}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Portable by design" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Preferences, reports and driver recovery exports are stored in the Data folder beside the executable. OSCleaner creates no service, startup task, telemetry or account. Software updates use existing WinGet; its cache and logs remain Windows-managed." Foreground="#728478" TextWrapping="Wrap" Margin="0,8,0,0"/><TextBlock Text="Next milestones: selective tracking-cookie rules, broader driver and software coverage, and secure erasure. Ordinary file deletion is not secure erasure." Foreground="#728478" FontSize="11" TextWrapping="Wrap" Margin="0,12,0,0"/></StackPanel></Border>
+     <Border Style="{StaticResource Card}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Portable settings" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Export or import cleaning preferences and cookie keep lists. Imports replace the current values; verify excluded paths on this PC." Foreground="#728478" TextWrapping="Wrap" Margin="0,8,0,14"/><StackPanel Orientation="Horizontal"><Button Content="Export settings…" Click="ExportSettingsClick" Padding="14,8" Margin="0,0,12,0"/><Button Content="Import settings…" Click="ImportSettingsClick" Padding="14,8"/></StackPanel></StackPanel></Border>
+     <Button Content="Save preferences" Click="SavePreferences" Style="{StaticResource Primary}" HorizontalAlignment="Left"/>
+    </StackPanel></ScrollViewer>
+   </Grid>
+   <Grid Grid.Row="2" Margin="0,15,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><ProgressBar x:Name="BusyProgress" Height="3" IsIndeterminate="True" Foreground="{StaticResource Accent}" Visibility="Collapsed" Margin="0,0,0,9"/><TextBlock Grid.Row="1" x:Name="StatusText" Text="Ready when you are. Review changes before applying them." Foreground="#728478" FontSize="11" TextTrimming="CharacterEllipsis"/></Grid>
+  </Grid>
+ </Grid>
+</Window>

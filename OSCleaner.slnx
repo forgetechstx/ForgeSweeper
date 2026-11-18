@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OSCleaner.App/OSCleaner.App.csproj" />
+    <Project Path="src/OSCleaner.Core/OSCleaner.Core.csproj" />
+    <Project Path="src/OSCleaner.Windows/OSCleaner.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OSCleaner.BrowserPaths.Tests/OSCleaner.BrowserPaths.Tests.csproj" />
+    <Project Path="tests/OSCleaner.BrowserPrivacy.Tests/OSCleaner.BrowserPrivacy.Tests.csproj" />
+    <Project Path="tests/OSCleaner.Core.Tests/OSCleaner.Core.Tests.csproj" />
+    <Project Path="tests/OSCleaner.ProcessFixture/OSCleaner.ProcessFixture.csproj" />
+    <Project Path="tests/OSCleaner.ProcessPause.Tests/OSCleaner.ProcessPause.Tests.csproj" />
+    <Project Path="tests/OSCleaner.ResourceMonitor.Tests/OSCleaner.ResourceMonitor.Tests.csproj" />
+    <Project Path="tests/OSCleaner.Scheduling.Tests/OSCleaner.Scheduling.Tests.csproj" />
+    <Project Path="tests/OSCleaner.SystemTools.Tests/OSCleaner.SystemTools.Tests.csproj" />
+    <Project Path="tests/OSCleaner.SystemRepair.Tests/OSCleaner.SystemRepair.Tests.csproj" />
+    <Project Path="tests/OSCleaner.DriverUpdates.Tests/OSCleaner.DriverUpdates.Tests.csproj" />
+    <Project Path="tests/OSCleaner.SoftwareUpdates.Tests/OSCleaner.SoftwareUpdates.Tests.csproj" />
+    <Project Path="tests/OSCleaner.Windows.Tests/OSCleaner.Windows.Tests.csproj" />
+  </Folder>
+</Solution>

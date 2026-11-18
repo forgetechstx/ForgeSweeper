@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/OSCleaner.Core/OSCleaner.Core.csproj" />
+    <ProjectReference Include="../OSCleaner.ProcessFixture/OSCleaner.ProcessFixture.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>
