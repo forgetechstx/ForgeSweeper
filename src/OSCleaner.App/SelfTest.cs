@@ -35,13 +35,25 @@ internal static class SelfTest
         Check("temp-root", () => PathSafety.IsValidCleanupRoot(Path.GetTempPath()) ||
             PathSafety.IsValidCleanupRoot(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp")));
         Check("cookie-keep", () => CookieKeepList.Normalize(["example.com"]).Length == 1);
-        Check("system-restore-api", () =>
+        // System Restore is an optional client-Windows capability, not supported
+        // on Windows Server (including GitHub-hosted Windows runners). Report its
+        // absence explicitly rather than treating it as a broken portable build.
+        try
         {
-            if (!OperatingSystem.IsWindows()) return false;
-            if (!NativeLibrary.TryLoad("srclient.dll", out var library)) return false;
-            try { return NativeLibrary.TryGetExport(library, "SRSetRestorePointW", out _); }
-            finally { NativeLibrary.Free(library); }
-        });
+            var available = false;
+            if (OperatingSystem.IsWindows() && NativeLibrary.TryLoad("srclient.dll", out var library))
+            {
+                try { available = NativeLibrary.TryGetExport(library, "SRSetRestorePointW", out _); }
+                finally { NativeLibrary.Free(library); }
+            }
+            checks.Add(new { name = "system-restore-api", ok = (bool?) (available ? true : null),
+                optional = true, skipped = !available,
+                note = available ? "API available; no restore point was requested." : "Optional API unavailable on this platform; restore-point support is not established." });
+        }
+        catch (Exception error)
+        {
+            checks.Add(new { name = "system-restore-api", ok = (bool?)null, optional = true, skipped = true, note = error.Message });
+        }
         Check("activity-history", () =>
         {
             var directory = Path.Combine(Path.GetTempPath(), "OSCleanerSelfTest-" + Guid.NewGuid().ToString("N"));
