@@ -1,19 +1,19 @@
 {
-  "version": "0.11.0",
-  "releasedUtc": "2026-11-18T18:07:46.5814266Z",
+  "version": "0.12.0",
+  "releasedUtc": "2026-11-19T04:01:55.2781817Z",
   "signed": false,
   "signatureStatus": "NotSigned",
   "publisher": "",
   "files": [
     {
-      "name": "ForgeSweeper-0.11.0-win-x64.zip",
-      "size": 67852794,
-      "sha256": "4931BC37A03174795504B653479DCF24B2D9BF1B802A66E9472F9411D616DC4A"
+      "name": "ForgeSweeper-0.12.0-win-x64.zip",
+      "size": 67760604,
+      "sha256": "36547DFF2E6980D0B8637ECE7947CEA1708E15EBA8D1337E92B0CEBFA0D6C94B"
     },
     {
-      "name": "ForgeSweeper-0.11.0.exe",
-      "size": 73563204,
-      "sha256": "F81B3CCA18D5C8006EE17124F9FD482DD645B459F0EF2EE27DB5F91E7A32022D"
+      "name": "ForgeSweeper-0.12.0.exe",
+      "size": 73464273,
+      "sha256": "5C35903B62257F7CD144F578749A5DFB4F201583ABF0E914BF16188FCA212B6D"
     },
     {
       "name": "Unblock-Portable.ps1",
@@ -23,12 +23,12 @@
     {
       "name": "README.txt",
       "size": 971,
-      "sha256": "9D6AF8CAA468A5C1BDC2287004344BA4CD6FA244A4D68614DBAEEB5FF57581AC"
+      "sha256": "4A7B2A55D380AE2119CE41C61DA4097DF6F4F7ED785296B3700565F86C1E2228"
     },
     {
       "name": "privacy.html",
       "size": 2658,
-      "sha256": "C422205D24D7F83B0E878DE98D4E9EF1C75C3E73D14AA9C5DEC6C262BED48122"
+      "sha256": "01E76D8244FE2C5FC079893048C160A8D0B59527D67401C03BB5E2EBAA0A6C5E"
     }
   ]
 }
