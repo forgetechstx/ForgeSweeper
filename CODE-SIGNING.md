@@ -5,7 +5,7 @@ ForgeSweeper is maintained by Forge Technologies under the GitHub account
 
 ## Current status
 
-A SignPath Foundation application is being prepared. The project has not yet
+A SignPath Foundation application has been submitted. The project has not yet
 been accepted and the current release is unsigned. No certificate or existing
 SignPath sponsorship is claimed.
 

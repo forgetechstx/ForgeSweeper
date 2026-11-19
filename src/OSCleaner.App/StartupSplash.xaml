@@ -1,0 +1,23 @@
+<Window x:Class="OSCleaner.App.StartupSplash"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Starting ForgeSweeper" Width="520" Height="268" WindowStyle="None"
+        ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="False" ShowActivated="False" Background="#122C29"
+        UseLayoutRounding="True" FontFamily="Segoe UI">
+    <Border BorderBrush="#39635B" BorderThickness="1" Padding="32,26">
+        <StackPanel VerticalAlignment="Center">
+            <Border Background="White" CornerRadius="9" Padding="14,12">
+                <Image x:Name="CompanyLogo" Source="Assets/ForgeTechnologies.png" Height="55" Stretch="Uniform"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       AutomationProperties.Name="Forge Technologies of South Texas"/>
+            </Border>
+            <TextBlock Text="ForgeSweeper" Foreground="#F5FAF8" FontSize="34"
+                       FontWeight="SemiBold" Margin="0,20,0,2"/>
+            <TextBlock x:Name="VersionText" Foreground="#A9D3C6" FontSize="15"/>
+            <ProgressBar IsIndeterminate="True" Height="4" Margin="0,22,0,0"
+                         Foreground="#6DE0B3" Background="#2B4843"
+                         AutomationProperties.Name="Starting ForgeSweeper"/>
+        </StackPanel>
+    </Border>
+</Window>

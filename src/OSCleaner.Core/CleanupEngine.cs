@@ -23,7 +23,8 @@ public sealed class CleanupEngine
         foreach (var target in options.Targets)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (IsRunning(target))
+            var cutoff = started.AddHours(-Math.Max(options.MinimumAgeHours, target.MinimumAgeHours));
+            if (IsRunning(new HashSet<string>(target.ProcessNames ?? [], StringComparer.OrdinalIgnoreCase)))
             {
                 notices.Add(new(target.Name, "Skipped because the application is running. Close it and scan again."));
                 continue;
@@ -85,7 +86,6 @@ public sealed class CleanupEngine
                                 }
                                 if (!Matches(target, entry) || seen.Contains(entry)) continue;
                                 var info = new FileInfo(entry);
-                                var cutoff = started.AddHours(-Math.Max(options.MinimumAgeHours, target.MinimumAgeHours));
                                 if (info.LastWriteTimeUtc > cutoff || info.CreationTimeUtc > cutoff) continue;
                                 if (PathSafety.HasReparseAncestor(entry)) continue;
                                 var candidate = WindowsFileDeletion.CaptureCandidate(target.Id, target.Name, entry, root);
@@ -147,9 +147,9 @@ public sealed class CleanupEngine
         // instead of rebuilding the union for every candidate.
         var processNames = targets.ToDictionary(
             pair => pair.Key,
-            pair => (pair.Value.ProcessNames ?? []).Concat(
-                    snapshot.Targets.TryGetValue(pair.Key, out var original) ? original.ProcessNames ?? [] : [])
-                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            pair => new HashSet<string>((pair.Value.ProcessNames ?? []).Concat(
+                snapshot.Targets.TryGetValue(pair.Key, out var original) ? original.ProcessNames ?? [] : []),
+                StringComparer.OrdinalIgnoreCase),
             StringComparer.Ordinal);
         var items = new List<CleanupItemResult>();
         var processed = new HashSet<string>(PathSafety.Comparer);
@@ -244,24 +244,24 @@ public sealed class CleanupEngine
         }
     }
 
-    private static bool IsRunning(CleanupTarget target) => IsRunning(target.ProcessNames ?? []);
-
-    private static bool IsRunning(IReadOnlyList<string> names)
+    private static bool IsRunning(HashSet<string> names)
     {
         if (names.Count == 0) return false;
-        var wanted = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
-        // One process snapshot answers every name for this category, and the snapshot
-        // is taken fresh for every candidate before its delete.
-        foreach (var process in Process.GetProcesses())
+        // Keep the action-time process check fresh, while reusing the category's membership set.
+        var processes = Process.GetProcesses();
+        try
         {
-            try
+            foreach (var process in processes)
             {
-                if (wanted.Contains(process.ProcessName)) return true;
+                try { if (names.Contains(process.ProcessName)) return true; }
+                catch (InvalidOperationException) { /* The process exited while being inspected. */ }
             }
-            catch (InvalidOperationException) { /* The process exited while being inspected. */ }
-            finally { process.Dispose(); }
+            return false;
         }
-        return false;
+        finally
+        {
+            foreach (var process in processes) process.Dispose();
+        }
     }
 
     private static void ValidateOptions(ScanOptions options)

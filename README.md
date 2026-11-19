@@ -3,11 +3,16 @@
 Maintained by **Forge Technologies** on GitHub as **[forgetechstx](https://github.com/forgetechstx)**.
 Repository: **[forgetechstx/ForgeSweeper](https://github.com/forgetechstx/ForgeSweeper)** (public source).
 
-See the [code signing policy](CODE-SIGNING.md). A SignPath Foundation application is being prepared; approval and signing are pending.
+See the [code signing policy](CODE-SIGNING.md). The SignPath Foundation application was submitted. Approval and signing are pending.
 
-A portable Windows cleaner built with C# and WPF. Version **0.11.0** introduces the ForgeSweeper name and portable release packaging. It retains the previous security and correctness improvements: it verifies the running executable before a UAC elevation and warns on unsigned portable builds, refuses cleanup roots inside personal folders, defers scheduled cleaning while a review is open, stabilises cookie keep-list keys across profile moves, aligns report-export limits with what cleanup writes, publishes releases without the maintainer's Data folder, and moves blocking Windows Update Agent work off the UI thread. It also tightens driver/software/repair evidence, process-pause policy, activity ordering, and test/version reporting. Reviewed Recycle Bin cleaning, portable activity history and exportable activity reports, per-profile browser cookie keep lists, WinGet activation, cleanup, Windows diagnostics and repair, browser privacy cleaning, manual process pausing, monitoring, and inspection tools remain available. The product goal is a broad CCleaner Professional-style toolkit; the current release does **not** have full feature parity.
+A portable Windows cleaner built with C# and WPF. Version **0.12.0** adds a read-only Maintenance Overview for cleanup, storage, updates, and restart status. It retains the previous security and correctness improvements: it verifies the running executable before a UAC elevation and warns on unsigned portable builds, refuses cleanup roots inside personal folders, defers scheduled cleaning while a review is open, stabilises cookie keep-list keys across profile moves, aligns report-export limits with what cleanup writes, publishes releases without the maintainer's Data folder, and moves blocking Windows Update Agent work off the UI thread. It also tightens driver/software/repair evidence, process-pause policy, activity ordering, and test/version reporting. Reviewed Recycle Bin cleaning, portable activity history and exportable activity reports, per-profile browser cookie keep lists, WinGet activation, cleanup, Windows diagnostics and repair, browser privacy cleaning, manual process pausing, monitoring, and inspection tools remain available. The product goal is a broad CCleaner Professional-style toolkit; the current release does **not** have full feature parity.
 
 ## Run without installing
+
+The startup splash shows the Forge Technologies logo and build version. Existing portable
+preferences and cookie keep lists are read from the original files until the first settings
+save. Version 0.11.1 saves both together in Data/settings.json. Keep the whole Data folder
+when moving the app. Older ForgeSweeper versions continue to read the original files.
 
 ### Windows SmartScreen and the "click to run" prompt
 
@@ -33,8 +38,9 @@ Driver inventory and online update checks are available in the normal app. Insta
 
 ## Current features
 
-| Area | v0.10.0 behavior | Status |
+| Area | v0.12.0 behavior | Status |
 | --- | --- | --- |
+| Maintenance overview | Active cleanup scan, local drive space, software and driver check summaries, and restart indicators in one read-only view | Implemented |
 | Windows cleanup | Current-user temp files, Windows temp files, and DirectX shader caches | Implemented |
 | Diagnostics cleanup | Optional Windows error reports and application crash dumps | Implemented |
 | Browser cache | Chrome, Edge, Brave, and Firefox caches in standard profile locations; recognized running browser processes are skipped | Implemented |

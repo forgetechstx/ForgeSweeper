@@ -9,9 +9,7 @@ public sealed record ActivitySnapshot(IReadOnlyList<ActivityRecord> Records, int
 /// <summary>One atomic JSON record per activity. GUID names permit concurrent portable instances.</summary>
 public sealed class ActivityHistory(string directory)
 {
-    /// <summary>Read and write limit for a detailed operation report. One cleanup can
-    /// produce a quarter of a million items, so the limit must comfortably exceed the
-    /// largest report the writer can create.</summary>
+    /// <summary>Memory limit for callers that request a report as a string. File exports stream.</summary>
     public const long MaximumDetailedReportBytes = 64L * 1024 * 1024;
     private const int MaximumScannedFiles = 100_000;
     private readonly string _directory = Path.GetFullPath(directory);
@@ -75,8 +73,7 @@ public sealed class ActivityHistory(string directory)
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { unreadable++; }
         }
         var count = 0;
-        foreach (var path in newest.UnorderedItems.Select(item => item.Element)
-                     .OrderByDescending(File.GetLastWriteTimeUtc).Take(maximum + 1))
+        foreach (var path in newest.UnorderedItems.OrderByDescending(item => item.Priority).Select(item => item.Element))
         {
             if (++count > maximum) break;
             try
@@ -107,16 +104,33 @@ public sealed class ActivityHistory(string directory)
 
     public static string ReadDetailedReport(string reportsDirectory, ActivityRecord record)
     {
+        using var stream = OpenDetailedReport(reportsDirectory, record);
+        if (stream.Length > MaximumDetailedReportBytes)
+            throw new InvalidDataException("Use file export for reports larger than the in-memory limit.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    public static FileStream OpenDetailedReport(string reportsDirectory, ActivityRecord record)
+    {
         var name = record.ReportFile;
         if (string.IsNullOrEmpty(name) || Path.GetFileName(name) != name || name.Contains(':') ||
             name.Contains('\\') || name.Contains('/') || !name.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("No valid detailed report is associated with this activity.");
         var path = Path.Combine(Path.GetFullPath(reportsDirectory), name);
-        if (PathSafety.HasReparseAncestor(path) || new FileInfo(path).Length > MaximumDetailedReportBytes)
-            throw new InvalidDataException("The detailed report is unavailable or larger than the supported " + MaximumDetailedReportBytes / (1024 * 1024) + " MiB limit.");
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (stream.Length > MaximumDetailedReportBytes) throw new InvalidDataException("Detailed report exceeds the supported " + MaximumDetailedReportBytes / (1024 * 1024) + " MiB limit.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
+        if (PathSafety.HasReparseAncestor(path))
+            throw new InvalidDataException("Detailed reports cannot be read through a linked path.");
+        var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 64 * 1024, FileOptions.SequentialScan);
+        try
+        {
+            if (PathSafety.HasReparseAncestor(path))
+                throw new InvalidDataException("The detailed report path changed.");
+            return stream;
+        }
+        catch
+        {
+            stream.Dispose();
+            throw;
+        }
     }
 }

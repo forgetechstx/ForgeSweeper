@@ -23,7 +23,7 @@ public partial class MainWindow
     private void RefreshBrowserProfiles()
     {
         InvalidateBrowserScan();
-        var keepListPath = Path.Combine(_dataFolder, "cookie-keep-lists.json");
+        var keepListPath = _dataFolder;
         try
         {
             var lists = LoadCookieKeepLists();
@@ -41,7 +41,7 @@ public partial class MainWindow
         {
             _browserProfiles = [];
             _browserProfilesLoaded = false;
-            StatusText.Text = "Cannot load cookie keep lists (" + keepListPath + "); browser preview is disabled. Fix or delete that file, then refresh. " + ex.Message;
+            StatusText.Text = "Cannot load cookie keep lists (" + keepListPath + "); browser preview is disabled. Review portable settings, then refresh. " + ex.Message;
             UpdateBrowserButtons();
             return;
         }
@@ -62,8 +62,13 @@ public partial class MainWindow
         try
         {
             var domains = CookieKeepList.Normalize(row.KeepText.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-            var path = Path.Combine(_dataFolder, "cookie-keep-lists.json");
-            CookieKeepListStore.Save(path, row.Profile.Id, domains, BrowserProfileCatalog.LegacyId(row.Profile));
+            PortableSettingsStore.Save(_dataFolder, current =>
+            {
+                current ??= ToPortableSettings(_preferences, LoadLegacyCookieKeepLists());
+                current.CookieKeepLists.Remove(BrowserProfileCatalog.LegacyId(row.Profile));
+                current.CookieKeepLists[row.Profile.Id] = domains;
+                return current;
+            });
             row.KeepText = string.Join(Environment.NewLine, domains);
             InvalidateBrowserScan();
             StatusText.Text = "Cookie keep list saved for this profile. Preview again before cleaning.";
@@ -71,11 +76,11 @@ public partial class MainWindow
         catch (Exception ex) { StatusText.Text = "Keep list was not saved: " + ex.Message; }
     }
 
-    private Dictionary<string, string[]> LoadCookieKeepLists()
-    {
-        var path = Path.Combine(_dataFolder, "cookie-keep-lists.json");
-        return CookieKeepListStore.Load(path);
-    }
+    private Dictionary<string, string[]> LoadCookieKeepLists() =>
+        PortableSettingsStore.Read(_dataFolder)?.CookieKeepLists ?? LoadLegacyCookieKeepLists();
+
+    private Dictionary<string, string[]> LoadLegacyCookieKeepLists() =>
+        CookieKeepListStore.Load(Path.Combine(_dataFolder, "cookie-keep-lists.json"));
 
     private void CookieKeepTextChanged(object sender, TextChangedEventArgs e) => InvalidateBrowserScan();
 

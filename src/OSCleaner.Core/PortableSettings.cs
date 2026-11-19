@@ -15,12 +15,12 @@ public sealed record PortableSettings(
     Dictionary<string, string[]> CookieKeepLists)
 {
     public const int CurrentFormatVersion = 1;
-    private const int MaximumBytes = 1024 * 1024;
+    public const int MaximumBytes = 1024 * 1024;
 
     public static PortableSettings Parse(string json)
     {
         if (string.IsNullOrWhiteSpace(json)) throw new InvalidDataException("The settings file is empty.");
-        if (json.Length > MaximumBytes) throw new InvalidDataException("The settings file exceeds the supported size.");
+        if (System.Text.Encoding.UTF8.GetByteCount(json) > MaximumBytes) throw new InvalidDataException("The settings file exceeds the supported size.");
         PortableSettings? value;
         try { value = JsonSerializer.Deserialize<PortableSettings>(json); }
         catch (JsonException ex) { throw new InvalidDataException("The settings file is not valid JSON. " + ex.Message, ex); }

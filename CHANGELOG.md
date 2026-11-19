@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.0
+
+- Add a read-only Maintenance Overview for the active cleanup scan, local drives, existing software and driver check results, and common Windows restart indicators.
+- Show timestamps and distinguish unchecked, incomplete, unverified and expired update results. Refreshing local status reads drive and restart information.
+
+## 0.11.1
+
+- Show the Forge Technologies logo and actual build version at startup.
+- Save imported preferences and cookie keep lists together. Confirm automatic deletion separately when importing a cleanup schedule.
+- Stream cleanup reports and detailed exports, improve selection and history refresh performance, and preserve the existing cleanup checks.
+- Allow repeat GitHub Pages publishing while preserving branch history and checking for concurrent changes.
+
 ## 0.11.0 — ForgeSweeper
 
 - Rename the portable app, executable, public repository and download site to ForgeSweeper.

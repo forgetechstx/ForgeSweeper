@@ -84,6 +84,24 @@ IReadOnlyList<(string Name, Func<SoftwareInstalledPackage, SoftwareInstalledPack
     ("package family", p => p with { PackageFamilyNames = ["Fixture.Other_123456789abcd"] })
 ];
 
+await Test("maintenance overview handles fresh, empty, incomplete and expired software checks", async () =>
+{
+    var fixture = new SoftwareFixture();
+    fixture.Backend.Offers = [Offer(), Offer() with { PackageId = "Fixture.Blocked", IdentityVerified = false }];
+    var check = await fixture.Engine.CheckAsync();
+    var now = check.CheckedUtc;
+    Check(MaintenanceOverview.Software(null, now).State == UpdateOverviewState.Unchecked, "Missing check was reported as current.");
+    Check(MaintenanceOverview.Software(check, now) == new UpdateOverview(UpdateOverviewState.Checked, now, 2, 1),
+        "Blocked package counted as eligible for review.");
+    Check(MaintenanceOverview.Software(check with { Offers = [] }, now) ==
+        new UpdateOverview(UpdateOverviewState.Checked, now, 0, 0), "Completed empty check lost its timestamp.");
+    Check(MaintenanceOverview.Software(check with { Complete = false }, now) ==
+        new UpdateOverview(UpdateOverviewState.Incomplete, now, 2, 0), "An incomplete search implied software review is available.");
+    foreach (var changedTime in new[] { now.AddSeconds(-1), now + SoftwareUpdateEngine.ReviewLifetime })
+        Check(MaintenanceOverview.Software(check, changedTime) == new UpdateOverview(UpdateOverviewState.RefreshRequired, now, 2, 0),
+            "Expired evidence or a clock rollback did not require a new check.");
+});
+
 await Test("supported source installer architecture and scope policy", () =>
 {
     Check(SoftwareUpdatePolicy.GetBlockReason(Offer()) is null, "Baseline offer is not eligible.");

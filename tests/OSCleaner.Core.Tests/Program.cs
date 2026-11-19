@@ -400,6 +400,68 @@ Test("hard-linked files are skipped without claiming deletion", fixture =>
     Assert(result.Items.Count == 2 && result.Items.All(item => item.Status == "Skipped"), "Hard-link outcome was not reported as skipped.");
 });
 
+Test("portable settings commit together and preserve the previous snapshot on failure", fixture =>
+{
+    var settings = new PortableSettings(1, 24, [], false, false, "18:00", false,
+        new() { ["chrome:Default"] = ["keep.example"] });
+    PortableSettingsStore.Save(fixture, previous =>
+    {
+        Assert(previous is null, "Unexpected settings on initial save.");
+        return settings;
+    });
+    var file = Path.Combine(fixture, PortableSettingsStore.FileName);
+    var previousBytes = File.ReadAllBytes(file);
+    try
+    {
+        using var noReplace = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
+        PortableSettingsStore.Save(fixture, current => current! with
+        {
+            ScheduleEnabled = true, AutoClean = true,
+            CookieKeepLists = new() { ["chrome:Default"] = ["replacement.example"] }
+        });
+        throw new InvalidOperationException("A locked settings snapshot was replaced.");
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    Assert(File.ReadAllBytes(file).SequenceEqual(previousBytes), "A failed save changed existing settings.");
+    Assert(!Directory.EnumerateFiles(fixture, "*.tmp").Any(), "A failed save left a staging file.");
+    PortableSettingsStore.Save(fixture, current => current! with { ScheduleEnabled = true });
+    var saved = PortableSettingsStore.Read(fixture)!;
+    Assert(saved.ScheduleEnabled && !saved.AutoClean && saved.CookieKeepLists["chrome:Default"].Single() == "keep.example",
+        "Updating preferences lost the existing cookie policy.");
+});
+
+Test("oversized legacy cookie rules leave the previous file readable", fixture =>
+{
+    var path = Path.Combine(fixture, "cookie-keep-lists.json");
+    CookieKeepListStore.Save(path, "chrome:Default", ["keep.example"]);
+    var domains = Enumerable.Range(0, 200).Select(i =>
+        $"{new string('a', 50)}.{new string('b', 50)}.{new string('c', 50)}.{new string('d', 40)}{i}.example.com").ToArray();
+    var largeLists = Enumerable.Range(0, 8).ToDictionary(i => $"chrome:Profile {i}", _ => domains);
+    try
+    {
+        CookieKeepListStore.Replace(path, largeLists);
+        throw new InvalidOperationException("The writer accepted a file beyond its reader limit.");
+    }
+    catch (InvalidDataException) { }
+    Assert(CookieKeepListStore.Load(path)["chrome:Default"].Single() == "keep.example",
+        "An oversized write replaced the previous cookie rules.");
+});
+
+Test("large detailed reports can be opened for streaming export", fixture =>
+{
+    var path = Path.Combine(fixture, "large-report.json");
+    var size = ActivityHistory.MaximumDetailedReportBytes + 1;
+    using (var report = File.Create(path))
+    {
+        report.SetLength(size);
+        report.WriteByte(123);
+    }
+    var record = new ActivityRecord(Guid.NewGuid().ToString("N"), DateTime.UtcNow, null,
+        "Cleanup", "Manual", "Completed", "Fixture", "large-report.json");
+    using var source = ActivityHistory.OpenDetailedReport(fixture, record);
+    Assert(source.Length == size && source.ReadByte() == 123, "The export stream rejected an oversized report.");
+});
+
 Test("portable settings round-trip and reject unsafe input", fixture =>
 {
     PortableSettings Make(int version = 1, int age = 168, string[]? exclusions = null,

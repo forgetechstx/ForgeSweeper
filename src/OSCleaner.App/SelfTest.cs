@@ -8,7 +8,7 @@ namespace OSCleaner.App;
 /// <summary>Non-interactive smoke test for CI, Windows Sandbox, and a quick local check.</summary>
 internal static class SelfTest
 {
-    public static int Run(string? reportPath)
+    public static async Task<int> RunAsync(string? reportPath)
     {
         var checks = new List<object>();
         var failures = 0;
@@ -31,6 +31,21 @@ internal static class SelfTest
             typeof(App).Assembly.GetName().Name == "ForgeSweeper" &&
             System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyProductAttribute>(typeof(App).Assembly)?.Product == "ForgeSweeper" &&
             string.Equals(Path.GetFileName(Environment.ProcessPath), "ForgeSweeper.exe", StringComparison.OrdinalIgnoreCase));
+        Check("startup-branding", () => new StartupSplash().HasBranding);
+        MainWindow? window = null;
+        try
+        {
+            window = new MainWindow();
+            var rendered = await window.VerifyMaintenanceOverviewAsync();
+            Check("maintenance-overview", () => rendered);
+        }
+        catch (Exception error)
+        {
+            checks.Add(new { name = "maintenance-overview", ok = false, error = error.Message });
+            failures++;
+        }
+        finally { window?.Close(); }
+
         Check("sqlite", () => Version.TryParse(BrowserPrivacyEngine.SqliteVersion, out var version) &&
             version >= new Version(3, 51, 3));
         Check("cleanup-catalog", () => CleanupCatalog.CreateDefault().Count >= 6);

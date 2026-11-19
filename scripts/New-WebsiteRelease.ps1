@@ -204,6 +204,7 @@ footer{color:var(--muted);font-size:.9rem;margin-top:42px;border-top:1px solid v
 <p>Running from a USB drive or a local folder that never received the file over the internet avoids the Mark of the Web.</p>
 
 <h2>What you get</h2>
+<p>Maintenance Overview brings cleanup, local drive space, software and driver check results, and Windows restart indicators together in one read-only view.</p>
 <ul>
 <li><code>{{ZIPNAME}}</code> &mdash; portable build with the executable, WinGet metadata, checksums and unblock helper.</li>
 <li><code>{{EXENAME}}</code> &mdash; the single executable; it restores the small WinGet metadata file beside itself when needed.</li>
@@ -222,7 +223,7 @@ footer{color:var(--muted);font-size:.9rem;margin-top:42px;border-top:1px solid v
 <p>ForgeSweeper {{VERSION}} &middot; <a href="{{SUMSURL}}">SHA256SUMS.txt</a> &middot; <a href="{{PRIVACYURL}}">Privacy policy</a> &middot; Verify release notes and checksums before running any download from a mirror.</p>
 <h2 id="code-signing-policy">Code signing policy</h2>
 <p>Maintainer: <a href="https://github.com/forgetechstx">forgetechstx</a> (Forge Technologies). Author, reviewer and release-signing approver: forgetechstx. Releases require manual approval.</p>
-<p>A free SignPath Foundation application is being prepared. Approval and signing are pending; this page does not claim an existing signing sponsorship.</p>
+<p>A free SignPath Foundation application has been submitted. Approval and signing are pending; this page does not claim an existing signing sponsorship.</p>
 <p>Proposed arrangement if accepted: free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>. The certificate publisher would be SignPath Foundation.</p>
 <p>Check the actual Authenticode signature and <a href="{{PRIVACYURL}}">privacy policy</a>. Windows Update and WinGet communicate externally only when their operations are explicitly requested; Microsoft manages their services and telemetry.</p>
 </footer>

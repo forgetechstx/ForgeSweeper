@@ -1,4 +1,4 @@
-﻿using OSCleaner.Core;
+using OSCleaner.Core;
 
 var scenarios = 0; var checks = 0; var failures = 0;
 void Check(bool condition, string message)
@@ -78,6 +78,32 @@ string PolicyBlockReason(IReadOnlyDictionary<string, string> state)
     catch (InvalidOperationException error) { checks++; return error.Message; }
     throw new InvalidOperationException("Unsafe source-policy evidence was accepted");
 }
+
+await Test("maintenance overview distinguishes driver check states and hides blocked review counts", async () =>
+{
+    var fixture = new DriverFixture();
+    var scan = await fixture.Engine.ScanAsync();
+    var now = scan.CompletedUtc;
+    Check(MaintenanceOverview.Drivers(null, now).State == UpdateOverviewState.Unchecked, "Missing scan was reported as checked.");
+    Check(MaintenanceOverview.Drivers(scan, now) == new UpdateOverview(UpdateOverviewState.Checked, now, 1, 1),
+        "Completed scan did not summarize the reviewed offer.");
+    foreach (var incomplete in new[]
+    {
+        scan with { Inventory = scan.Inventory with { Complete = false } },
+        scan with { Search = scan.Search with { Complete = false } }
+    })
+        Check(MaintenanceOverview.Drivers(incomplete, now) == new UpdateOverview(UpdateOverviewState.Incomplete, now, 1, 0),
+            "Incomplete scan implied that driver review is available.");
+    foreach (var blocked in new[]
+    {
+        scan.Search with { SourceVerified = false },
+        scan.Search with { SourceBlockReason = "Routing could not be verified." }
+    })
+        Check(MaintenanceOverview.Drivers(scan with { Search = blocked }, now) ==
+            new UpdateOverview(UpdateOverviewState.SourceUnverified, now, 1, 0), "Source block disappeared in the overview.");
+    Check(MaintenanceOverview.Drivers(scan, now + DriverUpdateEngine.ReviewLifetime).State == UpdateOverviewState.RefreshRequired,
+        "An aged driver check was presented as current.");
+});
 
 await Test("unmanaged source requires known-clear deterministic routing evidence", () =>
 {

@@ -25,7 +25,8 @@ public partial class MainWindow : Window
     private CleanupResult? _lastCleanup;
     private CancellationTokenSource? _cancellation;
     private bool _busy, _batchSelection, _monitorBusy, _dialogOpen;
-    private long _sessionBytes;
+    private long _sessionBytes, _selectedBytes;
+    private int _selectedCount;
     private Preferences _preferences = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private DateTime _nextMonitor = DateTime.Now.AddMinutes(15);
@@ -36,7 +37,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Elevation.CaptureStartupImage();
+        BuildVersionText.Text = $"PORTABLE / v{StartupSplash.BuildVersion}";
         InitializeProcessControls();
         InitializeRepairControls();
         InitializeDriverControls();
@@ -51,9 +52,12 @@ public partial class MainWindow : Window
         FolderPath.Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         LoadPreferences();
         UpdateSchedule();
-        Loaded += async (_, _) => await RefreshDrives();
+        Loaded += async (_, _) =>
+        {
+            if (!_repairWorkspace && !_driverWorkspace && !_softwareWorkspace) _timer.Start();
+            await RefreshDrives();
+        };
         _timer.Tick += TimerTick;
-        if (!_repairWorkspace && !_driverWorkspace && !_softwareWorkspace) _timer.Start();
         Closing += (_, e) =>
         {
             if (_pauseActionBusy) { _closeRequestedDuringPause = true; e.Cancel = true; StatusText.Text = "Finishing the app action and resuming paused processes. Close again in a moment."; return; }
@@ -71,12 +75,18 @@ public partial class MainWindow : Window
         if (_repairWorkspace && button.Tag?.ToString() != "Repair") return;
         if (_driverWorkspace && button.Tag?.ToString() != "Drivers") return;
         if (_softwareWorkspace && button.Tag?.ToString() != "Software") return;
-        foreach (var page in new FrameworkElement[] { CleanerPage, BrowserPage, StoragePage, MonitorPage, SystemPage, RepairPage, DriverPage, SoftwarePage, SettingsPage, ActivityPage, RecyclePage }) page.Visibility = Visibility.Collapsed;
+        foreach (var page in new FrameworkElement[] { OverviewPage, CleanerPage, BrowserPage, StoragePage, MonitorPage, SystemPage, RepairPage, DriverPage, SoftwarePage, SettingsPage, ActivityPage, RecyclePage }) page.Visibility = Visibility.Collapsed;
         if (button.Parent is Panel panel)
             foreach (var nav in panel.Children.OfType<Button>()) nav.Background = System.Windows.Media.Brushes.Transparent;
         button.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 72, 62));
         switch (button.Tag?.ToString())
         {
+            case "Overview":
+                OverviewPage.Visibility = Visibility.Visible;
+                PageTitle.Text = "Maintenance overview";
+                PageEyebrow.Text = "PC STATUS";
+                _ = RefreshOverview();
+                break;
             case "Cleaner": CleanerPage.Visibility = Visibility.Visible; PageTitle.Text = "Make space for what matters."; PageEyebrow.Text = "YOUR PC, A LITTLE LIGHTER"; break;
             case "Browser": BrowserPage.Visibility = Visibility.Visible; PageTitle.Text = "Leave less of a trail."; PageEyebrow.Text = "BROWSER PRIVACY"; if (!_browserProfilesLoaded && !_busy) RefreshBrowserProfiles(); break;
             case "Storage": StoragePage.Visibility = Visibility.Visible; PageTitle.Text = "Every byte has a story."; PageEyebrow.Text = "STORAGE EXPLORER"; break;
@@ -107,14 +117,11 @@ public partial class MainWindow : Window
             var result = await Task.Run(() => _engine.Scan(options, Progress(), token), token);
             _scan = result; _scanOptions = options; _lastCleanup = null;
             _files = result.Files.Select(f => new FileRow(f)).ToList();
-            foreach (var row in _files) row.PropertyChanged += (_, _) => { if (!_batchSelection) UpdateSelection(); };
+            CountSelectedFiles();
+            foreach (var row in _files) row.PropertyChanged += FileSelectionChanged;
             FilesGrid.ItemsSource = _files;
             FilterFiles(null!, null!);
-            foreach (var row in _categories)
-            {
-                var categoryFiles = result.Files.Where(f => f.TargetId == row.Target.Id).ToArray();
-                row.Summary = row.Selected ? FormatBytes(categoryFiles.Sum(f => f.SizeBytes)) : "Not scanned";
-            }
+            UpdateCategoryTotals();
             ScanHeadline.Text = result.Files.Count == 0 ? "All clear in the selected categories." : $"Found {FormatBytes(result.TotalBytes)} of breathing room.";
             ScanDescription.Text = "Review the files below, then choose what to clean. File identity, size and timestamps are checked again.";
             LastScanText.Text = $"Last scan {DateTime.Now:t} · {result.Files.Count:N0} files · {result.Notices.Count:N0} notes";
@@ -156,12 +163,15 @@ public partial class MainWindow : Window
             _lastCleanup = await Task.Run(() => _engine.Clean(scan, selected.Select(f => f.FullPath).ToArray(), options, Progress(), token));
             _sessionBytes += _lastCleanup.DeletedBytes;
             SessionCleaned.Text = FormatBytes(_sessionBytes);
-            var reportStatus = SaveCleanupReport(_lastCleanup);
+            var reportStatus = await SaveCleanupReportAsync(_lastCleanup);
             var deleted = _lastCleanup.Items.Where(i => i.Status == "Deleted").Select(i => i.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var row in _files.Where(f => deleted.Contains(f.File.FullPath)))
+                row.PropertyChanged -= FileSelectionChanged;
             _files = _files.Where(f => !deleted.Contains(f.File.FullPath)).ToList();
             FilesGrid.ItemsSource = _files;
             FilterFiles(null!, null!);
-            foreach (var row in _categories) row.Summary = row.Selected ? FormatBytes(_files.Where(f => f.File.TargetId == row.Target.Id).Sum(f => f.File.SizeBytes)) : "Not scanned";
+            CountSelectedFiles();
+            UpdateCategoryTotals();
             ScanHeadline.Text = $"{FormatBytes(_lastCleanup.DeletedBytes)} cleared. Room to breathe.";
             ScanDescription.Text = $"{_lastCleanup.DeletedCount:N0} deleted · {_lastCleanup.SkippedCount:N0} skipped" + (_lastCleanup.Cancelled ? " · Cancelled; completed deletions remain applied." : ".");
             NoticesText.Text = string.Join(Environment.NewLine, _lastCleanup.Items.Where(i => i.Status != "Deleted").Take(100).Select(i => $"{i.Status}: {i.Path} — {i.Detail}"));
@@ -200,6 +210,7 @@ public partial class MainWindow : Window
         UpdateDriverButtons();
         UpdateSoftwareButtons();
         if (_softwareBusy) BrowserCancel.Visibility = Visibility.Collapsed;
+        if (OverviewPage.Visibility == Visibility.Visible) ShowOverviewResults();
     }
 
     private void CancelClick(object sender, RoutedEventArgs e)
@@ -232,11 +243,40 @@ public partial class MainWindow : Window
         foreach (var row in FilesGrid.Items.OfType<FileRow>()) row.Selected = selected;
         _batchSelection = false; UpdateSelection();
     }
+    private void FileSelectionChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not FileRow row || e.PropertyName != nameof(FileRow.Selected)) return;
+        _selectedCount += row.Selected ? 1 : -1;
+        _selectedBytes += row.Selected ? row.File.SizeBytes : -row.File.SizeBytes;
+        if (!_batchSelection) UpdateSelection();
+    }
+
+    private void CountSelectedFiles()
+    {
+        _selectedCount = 0;
+        _selectedBytes = 0;
+        foreach (var row in _files)
+        {
+            if (!row.Selected) continue;
+            _selectedCount++;
+            _selectedBytes += row.File.SizeBytes;
+        }
+    }
+
+    private void UpdateCategoryTotals()
+    {
+        var totals = new Dictionary<string, long>(StringComparer.Ordinal);
+        foreach (var row in _files)
+            totals[row.File.TargetId] = totals.GetValueOrDefault(row.File.TargetId) + row.File.SizeBytes;
+        foreach (var category in _categories)
+            category.Summary = category.Selected ? FormatBytes(totals.GetValueOrDefault(category.Target.Id)) : "Not scanned";
+    }
+
     private void UpdateSelection()
     {
         if (CleanButton is null) return;
-        long bytes = 0; int count = 0;
-        foreach (var row in _files) if (row.Selected) { count++; bytes += row.File.SizeBytes; }
+        var bytes = _selectedBytes;
+        var count = _selectedCount;
         TotalSize.Text = _scan is null ? "—" : FormatBytes(bytes);
         FileCount.Text = _scan is null ? "Scan to create a fresh plan" : $"{count:N0} of {_files.Count:N0} files selected";
         SelectionText.Text = _scan is null ? $"Files newer than {_preferences.MinimumAgeHours} hours are protected." : $"{count:N0} selected · {FormatBytes(bytes)}";
@@ -244,7 +284,12 @@ public partial class MainWindow : Window
     }
     private void InvalidateScan()
     {
-        _scan = null; _scanOptions = null; _files = []; if (FilesGrid is not null) FilesGrid.ItemsSource = null;
+        _scan = null;
+        _scanOptions = null;
+        foreach (var row in _files) row.PropertyChanged -= FileSelectionChanged;
+        _files = [];
+        CountSelectedFiles();
+        if (FilesGrid is not null) FilesGrid.ItemsSource = null;
         foreach (var category in _categories) category.Summary = "—";
         if (ReviewButton is not null) ReviewButton.IsEnabled = false;
         if (ExportButton is not null) ExportButton.IsEnabled = _lastCleanup is not null;
@@ -255,7 +300,7 @@ public partial class MainWindow : Window
 
     private async void ExportClick(object sender, RoutedEventArgs e)
     {
-        if (_scan is null && _lastCleanup is null) return;
+        if (_busy || (_scan is null && _lastCleanup is null)) return;
         var dialog = new SaveFileDialog { Title = "Export cleanup report", Filter = "JSON report (*.json)|*.json", FileName = $"ForgeSweeper-{DateTime.Now:yyyyMMdd-HHmmss}.json" };
         _dialogOpen = true;
         try { if (dialog.ShowDialog(this) != true) return; }
@@ -264,28 +309,58 @@ public partial class MainWindow : Window
         try
         {
             // A large scan can serialize to tens of megabytes; keep the window responsive.
-            var report = await Task.Run(() => cleanup is not null
-                ? JsonSerializer.Serialize(cleanup, JsonOptions)
-                : JsonSerializer.Serialize(scan, JsonOptions));
-            File.WriteAllText(dialog.FileName, report);
+            await Task.Run(() => WriteExportFile(dialog.FileName, output =>
+            {
+                if (cleanup is not null) JsonSerializer.Serialize(output, cleanup, JsonOptions);
+                else JsonSerializer.Serialize(output, scan, JsonOptions);
+            }));
             StatusText.Text = "Report exported to " + dialog.FileName;
         }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not export report"); }
     }
+    private static void WriteExportFile(string path, Action<Stream> write, bool guardPortablePath = false)
+    {
+        var staging = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var created = false;
+        try
+        {
+            using (var stream = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None, 64 * 1024))
+            {
+                created = true;
+                write(stream);
+            }
+            if (guardPortablePath && PathSafety.HasReparseAncestor(staging))
+                throw new IOException("The report directory changed.");
+            File.Move(staging, path, overwrite: !guardPortablePath);
+            created = false;
+        }
+        finally
+        {
+            if (created && File.Exists(staging) && (!guardPortablePath || !PathSafety.HasReparseAncestor(staging)))
+                File.Delete(staging);
+        }
+    }
+
     private void EnsureReportsWritable()
     {
         var folder = AppPaths.EnsureDataDirectory("Reports");
         var probe = Path.Combine(folder, $".write-check-{Guid.NewGuid():N}");
         using var stream = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
     }
-    private string SaveCleanupReport(CleanupResult result)
+    private async Task<string> SaveCleanupReportAsync(CleanupResult result)
     {
         SetActivityResult(result.Cancelled ? "Cancelled / partial" : result.SkippedCount > 0 ? "Completed with skips" : "Completed", $"{result.DeletedCount:N0} files deleted; {FormatBytes(result.DeletedBytes)}; {result.SkippedCount:N0} skipped. Completed deletions remain applied.");
         try
         {
-            var folder = AppPaths.EnsureDataDirectory("Reports");
-            var path = Path.Combine(folder, $"cleanup-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json");
-            WriteActivityReport(path, JsonSerializer.Serialize(result, JsonOptions));
+            var path = await Task.Run(() =>
+            {
+                var reports = AppPaths.EnsureDataDirectory("Reports");
+                var destination = Path.Combine(reports, $"cleanup-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json");
+                WriteExportFile(destination, output => JsonSerializer.Serialize(output, result, JsonOptions), guardPortablePath: true);
+                return destination;
+            });
+            _activityReportFile = Path.GetFileName(path);
+            var folder = Path.GetDirectoryName(path);
             return $"Cleanup complete. Report saved in {folder}";
         }
         catch (Exception ex) { return "Cleanup finished, but its report could not be saved. Use Export report. " + ex.Message; }
@@ -371,7 +446,15 @@ public partial class MainWindow : Window
         try
         {
             var path = Path.Combine(_dataFolder, "preferences.json");
-            if (File.Exists(path)) _preferences = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(path)) ?? new();
+            var stored = PortableSettingsStore.Read(_dataFolder);
+            if (stored is not null) _preferences = ToPreferences(stored);
+            else if (File.Exists(path))
+            {
+                if (PathSafety.HasReparseAncestor(path)) throw new IOException("Legacy preferences cannot be linked.");
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                if (stream.Length > PortableSettings.MaximumBytes) throw new InvalidDataException("Legacy preferences are too large.");
+                _preferences = JsonSerializer.Deserialize<Preferences>(stream) ?? new();
+            }
             if (_preferences.MinimumAgeHours is not (24 or 168) || _preferences.ExcludedPaths is null ||
                 !TimeOnly.TryParseExact(_preferences.ScheduleTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) throw new InvalidDataException("Invalid preferences");
             foreach (var exclusion in _preferences.ExcludedPaths) ValidateExclusion(exclusion, requireExists: false);
@@ -405,8 +488,8 @@ public partial class MainWindow : Window
         };
         try
         {
-            var folder = AppPaths.EnsureDataDirectory();
-            WritePreferences(folder, preferences);
+            PortableSettingsStore.Save(_dataFolder, current =>
+                ToPortableSettings(preferences, current?.CookieKeepLists ?? LoadLegacyCookieKeepLists()));
             _preferences = preferences; InvalidateScan(); InvalidateBrowserScan(); UpdateSchedule(); _nextMonitor = DateTime.Now.AddMinutes(15);
             StatusText.Text = "Preferences saved beside the app. Scan again to apply the new rules.";
         }
@@ -423,6 +506,7 @@ public partial class MainWindow : Window
     }
     private async void TimerTick(object? sender, EventArgs e)
     {
+        if (OverviewPage.Visibility == Visibility.Visible) ShowOverviewResults();
         if (_dialogOpen || _softwareWorkspace || _softwareBusy) return;
         if (MonitorPage.Visibility == Visibility.Visible) await RefreshMonitor();
         if (_busy || _dialogOpen) return;
@@ -453,7 +537,7 @@ public partial class MainWindow : Window
             _lastCleanup = await Task.Run(() => _engine.Clean(result, result.Files.Select(f => f.FullPath).ToArray(), options, Progress(), token));
             _sessionBytes += _lastCleanup.DeletedBytes; SessionCleaned.Text = FormatBytes(_sessionBytes);
             ExportButton.IsEnabled = true;
-            StatusText.Text = SaveCleanupReport(_lastCleanup);
+            StatusText.Text = await SaveCleanupReportAsync(_lastCleanup);
             ScheduleStatus.Text = $"Last scheduled clean {DateTime.Now:t}: {FormatBytes(_lastCleanup.DeletedBytes)} deleted, {_lastCleanup.SkippedCount:N0} skipped. Next: {_nextSchedule:g}";
             await RefreshDrives();
         }, autoClean ? "Scheduled cleanup" : scheduled ? "Scheduled scan" : "Monitoring scan", scheduled ? "Scheduled while open" : "Monitoring while open");

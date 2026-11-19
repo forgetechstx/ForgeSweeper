@@ -7,11 +7,12 @@
      <StackPanel Orientation="Horizontal" Margin="9,0,0,0"><Border Background="#6DE0B3" CornerRadius="9" Width="32" Height="32"><TextBlock Text="F" FontSize="23" FontWeight="Bold" HorizontalAlignment="Center" Foreground="#123C30"/></Border><TextBlock Text="ForgeSweeper" Foreground="White" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center" Margin="9,0,0,0"/></StackPanel>
      <TextBlock Text="A little room to breathe." Foreground="#93B3A8" Margin="10,13,0,0" FontSize="12"/>
     </StackPanel>
-    <StackPanel DockPanel.Dock="Bottom" Margin="10,0,0,0"><TextBlock Text="PORTABLE / v0.11.0" Foreground="#83A99B" FontSize="10" FontWeight="Bold"/><TextBlock Text="Runs on your terms." Foreground="#C7D9D2" Margin="0,8,0,0"/><TextBlock Text="No install. No account." Foreground="#83A99B" FontSize="11" Margin="0,5,0,0"/></StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" Margin="10,0,0,0"><TextBlock x:Name="BuildVersionText" Foreground="#83A99B" FontSize="10" FontWeight="Bold"/><TextBlock Text="Runs on your terms." Foreground="#C7D9D2" Margin="0,8,0,0"/><TextBlock Text="No install. No account." Foreground="#83A99B" FontSize="11" Margin="0,5,0,0"/></StackPanel>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="MainNavigation">
+     <Button Content="▦    Maintenance overview" Style="{StaticResource Nav}" Tag="Overview" Click="Navigate"/>
      <Button x:Name="CleanNav" Content="◇    Cleaner" Style="{StaticResource Nav}" Tag="Cleaner" Click="Navigate" Background="#25483E"/>
      <Button Content="◈    Browser privacy" Style="{StaticResource Nav}" Tag="Browser" Click="Navigate"/>
-     <Button Content="▤    Storage explorer" Style="{StaticResource Nav}" Tag="Storage" Click="Navigate"/>
+     <Button x:Name="StorageNav" Content="▤    Storage explorer" Style="{StaticResource Nav}" Tag="Storage" Click="Navigate"/>
      <Button Content="◷    App monitor" Style="{StaticResource Nav}" Tag="Monitor" Click="Navigate"/>
      <Button Content="↗    Startup &amp; apps" Style="{StaticResource Nav}" Tag="System" Click="Navigate"/>
      <Button x:Name="RepairNav" Content="✧    System repair" Style="{StaticResource Nav}" Tag="Repair" Click="Navigate"/>
@@ -27,6 +28,65 @@
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <Grid Margin="0,0,0,23"><StackPanel><TextBlock x:Name="PageEyebrow" Text="YOUR PC, A LITTLE LIGHTER" FontSize="10" FontWeight="Bold" Foreground="#71897E"/><TextBlock x:Name="PageTitle" Text="Make space for what matters." FontSize="28" FontWeight="SemiBold" Margin="0,6,0,0"/></StackPanel><Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="#E4F0E7" CornerRadius="12" Padding="12,6"><TextBlock Text="●  Portable · No account" FontSize="11" Foreground="#28634F"/></Border></Grid>
    <Grid Grid.Row="1">
+    <ScrollViewer x:Name="OverviewPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+     <StackPanel>
+      <DockPanel Margin="0,0,0,16" LastChildFill="True">
+       <Button x:Name="OverviewRefresh" DockPanel.Dock="Right" Content="Refresh local status"
+               Click="OverviewRefreshClick" Style="{StaticResource Primary}"/>
+       <TextBlock Text="Update results come from checks you run in the update pages."
+                  TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" Foreground="{StaticResource Muted}"/>
+      </DockPanel>
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <Border Style="{StaticResource Card}" Margin="0,0,8,16">
+        <StackPanel>
+         <TextBlock Text="Cleanup" FontSize="20" FontWeight="SemiBold"/>
+         <TextBlock x:Name="OverviewCleanup" TextWrapping="Wrap" Margin="0,10,0,0"/>
+         <TextBlock x:Name="OverviewCleanupStamp" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{StaticResource Muted}"/>
+         <TextBlock x:Name="OverviewCleaned" TextWrapping="Wrap" Margin="0,8,0,12"/>
+         <Button HorizontalAlignment="Left" Content="Open Cleaner" Tag="Cleaner" Click="OverviewNavigateClick"/>
+        </StackPanel>
+       </Border>
+       <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,16">
+        <StackPanel>
+         <TextBlock Text="Storage" FontSize="20" FontWeight="SemiBold"/>
+         <TextBlock x:Name="OverviewStorageStamp" Text="Waiting for local status" TextWrapping="Wrap"
+                    Margin="0,10,0,4" Foreground="{StaticResource Muted}"/>
+         <ItemsControl x:Name="OverviewDrives" Margin="0,0,0,8">
+          <ItemsControl.ItemTemplate>
+           <DataTemplate>
+            <TextBlock TextWrapping="Wrap" Margin="0,4,0,0">
+             <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" · "/><Run Text="{Binding Space, Mode=OneWay}"/>
+            </TextBlock>
+           </DataTemplate>
+          </ItemsControl.ItemTemplate>
+         </ItemsControl>
+         <Button HorizontalAlignment="Left" Content="Open Storage Explorer" Tag="Storage" Click="OverviewNavigateClick"/>
+        </StackPanel>
+       </Border>
+       <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,8,0">
+        <StackPanel>
+         <TextBlock Text="Updates" FontSize="20" FontWeight="SemiBold"/>
+         <TextBlock Text="Software" FontWeight="SemiBold" Margin="0,10,0,0"/>
+         <TextBlock x:Name="OverviewSoftware" TextWrapping="Wrap" Margin="0,3,0,7"/>
+         <Button HorizontalAlignment="Left" Content="Open software updates" Tag="Software" Click="OverviewNavigateClick"/>
+         <TextBlock Text="Drivers" FontWeight="SemiBold" Margin="0,14,0,0"/>
+         <TextBlock x:Name="OverviewDrivers" TextWrapping="Wrap" Margin="0,3,0,7"/>
+         <Button HorizontalAlignment="Left" Content="Open driver updates" Tag="Drivers" Click="OverviewNavigateClick"/>
+        </StackPanel>
+       </Border>
+       <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,0">
+        <StackPanel>
+         <TextBlock Text="Restart status" FontSize="20" FontWeight="SemiBold"/>
+         <TextBlock x:Name="OverviewRestart" Text="Waiting for local status" TextWrapping="Wrap" Margin="0,10,0,0"/>
+         <TextBlock x:Name="OverviewRestartStamp" TextWrapping="Wrap" Margin="0,4,0,12" Foreground="{StaticResource Muted}"/>
+         <Button HorizontalAlignment="Left" Content="Open System Repair" Tag="Repair" Click="OverviewNavigateClick"/>
+        </StackPanel>
+       </Border>
+      </Grid>
+     </StackPanel>
+    </ScrollViewer>
     <Grid x:Name="CleanerPage">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
      <Border Style="{StaticResource Card}" Background="#E9F3EB" BorderBrush="#D4E6D7" Margin="0,0,0,16">

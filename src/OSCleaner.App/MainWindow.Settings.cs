@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 using System.Windows;
 using OSCleaner.Core;
 
@@ -21,10 +20,8 @@ public partial class MainWindow
         finally { _dialogOpen = false; }
         try
         {
-            var settings = new PortableSettings(PortableSettings.CurrentFormatVersion,
-                _preferences.MinimumAgeHours, _preferences.ExcludedPaths, _preferences.MonitorEnabled,
-                _preferences.ScheduleEnabled, _preferences.ScheduleTime, _preferences.AutoClean,
-                LoadCookieKeepLists());
+            var settings = PortableSettingsStore.Read(_dataFolder)
+                ?? ToPortableSettings(_preferences, LoadLegacyCookieKeepLists());
             File.WriteAllText(dialog.FileName, settings.Serialize());
             StatusText.Text = "Settings exported to " + dialog.FileName + ". The file can include excluded paths and kept domains.";
         }
@@ -47,7 +44,7 @@ public partial class MainWindow
         try
         {
             var info = new FileInfo(dialog.FileName);
-            if (info.Length > 1024 * 1024) throw new InvalidDataException("The settings file exceeds the supported size.");
+            if (info.Length > PortableSettings.MaximumBytes) throw new InvalidDataException("The settings file exceeds the supported size.");
             imported = PortableSettings.Parse(File.ReadAllText(dialog.FileName));
         }
         catch (Exception ex)
@@ -55,24 +52,20 @@ public partial class MainWindow
             MessageBox.Show(this, ex.Message, "The settings file could not be read");
             return;
         }
+        var schedule = !imported.ScheduleEnabled ? "Disabled" :
+            $"Daily at {imported.ScheduleTime} while ForgeSweeper is open · {(imported.AutoClean ? "permanently clean default cache categories" : "scan only")}";
         if (!Confirm($"Replace the current cleaning preferences and cookie keep lists with this file?\n\n" +
             $"Excluded paths: {imported.ExcludedPaths.Length:N0}\nCookie keep lists: {imported.CookieKeepLists.Count:N0}\n\n" +
+            $"Schedule: {schedule}\n\n" +
             "Existing preferences and keep lists in the portable Data folder will be overwritten.",
             "Import settings")) return;
+        if (imported.ScheduleEnabled && imported.AutoClean &&
+            !Confirm($"Enable permanent scheduled cleanup daily at {imported.ScheduleTime} while ForgeSweeper is open?\n\nOnly eligible default cache files will be cleaned. Age limits and exclusions apply.",
+                "Enable scheduled cleaning")) return;
         try
         {
-            var preferences = new Preferences
-            {
-                MinimumAgeHours = imported.MinimumAgeHours,
-                ExcludedPaths = imported.ExcludedPaths,
-                MonitorEnabled = imported.MonitorEnabled,
-                ScheduleEnabled = imported.ScheduleEnabled,
-                ScheduleTime = imported.ScheduleTime,
-                AutoClean = imported.AutoClean
-            };
-            var folder = AppPaths.EnsureDataDirectory();
-            WritePreferences(folder, preferences);
-            CookieKeepListStore.Replace(Path.Combine(folder, "cookie-keep-lists.json"), imported.CookieKeepLists);
+            foreach (var exclusion in imported.ExcludedPaths) ValidateExclusion(exclusion, requireExists: false);
+            var preferences = ToPreferences(PortableSettingsStore.Save(_dataFolder, _ => imported));
             _preferences = preferences;
             AgeSelect.SelectedIndex = preferences.MinimumAgeHours == 168 ? 1 : 0;
             ExclusionsBox.Text = string.Join(Environment.NewLine, preferences.ExcludedPaths);
@@ -89,15 +82,17 @@ public partial class MainWindow
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not import settings"); }
     }
 
-    private static void WritePreferences(string folder, Preferences preferences)
+    private static Preferences ToPreferences(PortableSettings settings) => new()
     {
-        var path = Path.Combine(folder, "preferences.json");
-        var staging = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            File.WriteAllText(staging, JsonSerializer.Serialize(preferences, JsonOptions));
-            File.Move(staging, path, true);
-        }
-        finally { if (File.Exists(staging)) File.Delete(staging); }
-    }
+        MinimumAgeHours = settings.MinimumAgeHours,
+        ExcludedPaths = settings.ExcludedPaths,
+        MonitorEnabled = settings.MonitorEnabled,
+        ScheduleEnabled = settings.ScheduleEnabled,
+        ScheduleTime = settings.ScheduleTime,
+        AutoClean = settings.AutoClean
+    };
+
+    private static PortableSettings ToPortableSettings(Preferences preferences, Dictionary<string, string[]> lists) =>
+        new(PortableSettings.CurrentFormatVersion, preferences.MinimumAgeHours, preferences.ExcludedPaths,
+            preferences.MonitorEnabled, preferences.ScheduleEnabled, preferences.ScheduleTime, preferences.AutoClean, lists);
 }

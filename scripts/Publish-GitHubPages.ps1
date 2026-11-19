@@ -20,9 +20,11 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Git is requir
 $working = Join-Path $env:TEMP ('oscleaner-pages-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $working -Force | Out-Null
 try {
-    Get-ChildItem -LiteralPath $site -File | Copy-Item -Destination $working
+    Get-ChildItem -LiteralPath $site -File -Force | Copy-Item -Destination $working
     # GitHub Pages otherwise runs Jekyll; the site is static HTML.
-    Set-Content -LiteralPath (Join-Path $working '.nojekyll') -Value '' -Encoding ascii
+    if (-not (Test-Path -LiteralPath (Join-Path $working '.nojekyll') -PathType Leaf)) {
+        New-Item -ItemType File -Path (Join-Path $working '.nojekyll') | Out-Null
+    }
     if (-not [string]::IsNullOrWhiteSpace($CustomDomain)) {
         Set-Content -LiteralPath (Join-Path $working 'CNAME') -Value $CustomDomain -Encoding ascii
     }
@@ -38,7 +40,25 @@ try {
     & git -C $working config credential.https://github.com.username forgetechstx
     & git -C $working config --add credential.https://github.com.helper ''
     & git -C $working config --add credential.https://github.com.helper manager
-    & git -C $working push --force-with-lease origin HEAD:gh-pages
+    $remoteRef = & git -C $working ls-remote --refs origin refs/heads/gh-pages
+    if ($LASTEXITCODE -ne 0) { throw 'Could not resolve the current publishing branch.' }
+    $expected = ''
+    if ($remoteRef) {
+        if ($remoteRef -notmatch '^([a-f0-9]{40})\s+refs/heads/gh-pages$') { throw 'Unexpected publishing branch identity.' }
+        $expected = $Matches[1]
+        & git -C $working fetch --no-tags origin refs/heads/gh-pages
+        if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the current publishing branch.' }
+        $parent = & git -C $working rev-parse FETCH_HEAD
+        if ($LASTEXITCODE -ne 0 -or $parent -ne $expected) {
+            throw 'The publishing branch changed. Run the publishing command again.'
+        }
+        $tree = & git -C $working rev-parse 'HEAD^{tree}'
+        if ($LASTEXITCODE -ne 0) { throw 'Could not resolve the staged site tree.' }
+        $siteCommit = & git -C $working -c "user.name=$CommitName" -c "user.email=$CommitEmail" commit-tree $tree -p $parent -m 'Publish ForgeSweeper site'
+        if ($LASTEXITCODE -ne 0) { throw 'Could not create the publishing commit.' }
+    }
+    else { $siteCommit = 'HEAD' }
+    & git -C $working push "--force-with-lease=refs/heads/gh-pages:$expected" origin "$($siteCommit):gh-pages"
     if ($LASTEXITCODE -ne 0) { throw 'git push failed. Create the public repository first and sign in to GitHub.' }
     Write-Host 'Published dist\site to the gh-pages branch.'
     Write-Host 'Enable GitHub Pages: repository Settings -> Pages -> Deploy from a branch -> gh-pages -> / (root).'

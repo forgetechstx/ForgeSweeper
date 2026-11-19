@@ -12,6 +12,7 @@ public partial class MainWindow
     private string? _activityReportFile;
     private string _activityOutcome = "Completed", _activityDetail = "Operation finished. Review its page for findings.";
     private string? _activityWarning;
+    private bool _activityRefreshing, _activityRefreshPending;
     private ActivitySnapshot _activitySnapshot = new([], 0, false);
 
     private void BeginActivity(string operation, string trigger)
@@ -54,14 +55,38 @@ public partial class MainWindow
 
     private async Task RefreshActivity()
     {
+        _activityRefreshPending = true;
+        if (_activityRefreshing) return;
+        _activityRefreshing = true;
         try
         {
-            _activitySnapshot = await Task.Run(() => _history.Read());
-            ActivityGrid.ItemsSource = _activitySnapshot.Records.Select(r => new ActivityRow(r)).ToArray();
-            ActivitySummary.Text = $"{_activitySnapshot.Records.Count:N0} entries displayed · {_activitySnapshot.Unreadable:N0} unreadable records skipped." +
-                (_activitySnapshot.Limited ? " Limited snapshot; older or additional files remain in Data/Activity. Exports contain only displayed entries." : "");
+            while (_activityRefreshPending)
+            {
+                _activityRefreshPending = false;
+                try
+                {
+                    var snapshot = await Task.Run(() => _history.Read());
+                    if (_activityRefreshPending) continue;
+                    ShowActivity(snapshot);
+                }
+                catch (Exception ex)
+                {
+                    if (_activityRefreshPending) continue;
+                    _activitySnapshot = new([], 0, false);
+                    ActivityGrid.ItemsSource = null;
+                    ActivitySummary.Text = "History unavailable: " + ex.Message;
+                }
+            }
         }
-        catch (Exception ex) { _activitySnapshot = new([], 0, false); ActivityGrid.ItemsSource = null; ActivitySummary.Text = "History unavailable: " + ex.Message; }
+        finally { _activityRefreshing = false; }
+    }
+
+    private void ShowActivity(ActivitySnapshot snapshot)
+    {
+        _activitySnapshot = snapshot;
+        ActivityGrid.ItemsSource = snapshot.Records.Select(r => new ActivityRow(r)).ToArray();
+        ActivitySummary.Text = $"{_activitySnapshot.Records.Count:N0} entries displayed · {_activitySnapshot.Unreadable:N0} unreadable records skipped." +
+            (snapshot.Limited ? " Limited snapshot; older or additional files remain in Data/Activity. Exports contain only displayed entries." : "");
     }
 
     private async void ActivityRefreshClick(object sender, RoutedEventArgs e) => await RefreshActivity();
@@ -72,16 +97,25 @@ public partial class MainWindow
         ActivityDetails.Text = $"{r.Activity} · {r.Trigger}\nStarted: {r.StartedUtc.ToLocalTime():g}\nFinished: {(r.CompletedUtc is DateTime completed ? completed.ToLocalTime().ToString("g") : "No final outcome recorded")}\nResult: {r.Outcome}\n\n{r.Summary}\nDetailed report: {r.ReportFile ?? "None recorded"}";
     }
     private void ActivityExportClick(object sender, RoutedEventArgs e) => ExportActivity(_activitySnapshot);
-    private void ActivityExportDetailClick(object sender, RoutedEventArgs e)
+    private async void ActivityExportDetailClick(object sender, RoutedEventArgs e)
     {
         if (ActivityGrid.SelectedItem is not ActivityRow row) { ActivitySummary.Text = "Select an activity first."; return; }
         try
         {
-            var report = ActivityHistory.ReadDetailedReport(Path.Combine(_dataFolder, "Reports"), row.Record);
+            if (_busy) return;
             var dialog = new Microsoft.Win32.SaveFileDialog { Title = "Export detailed operation report", Filter = "JSON report (*.json)|*.json", FileName = row.Record.ReportFile ?? "operation-report.json" };
             _dialogOpen = true;
-            try { if (dialog.ShowDialog(this) == true) { File.WriteAllText(dialog.FileName, report); StatusText.Text = "Detailed report exported. It can contain device, software and local path information."; } }
+            try { if (dialog.ShowDialog(this) != true) return; }
             finally { _dialogOpen = false; }
+            await RunOperation(async _ =>
+            {
+                await Task.Run(() =>
+                {
+                    using var source = ActivityHistory.OpenDetailedReport(Path.Combine(_dataFolder, "Reports"), row.Record);
+                    WriteExportFile(dialog.FileName, target => source.CopyTo(target));
+                });
+                StatusText.Text = "Detailed report exported. It can contain device, software and local path information.";
+            }, "Detailed report export");
         }
         catch (Exception ex) { ActivitySummary.Text = "Detailed report unavailable: " + ex.Message; }
     }
