@@ -6,6 +6,9 @@ $projectRoot = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($SiteDirectory)) { $SiteDirectory = Join-Path $projectRoot 'dist\site' }
 $site = [IO.Path]::GetFullPath($SiteDirectory)
 if (-not (Test-Path -LiteralPath (Join-Path $site '.gitattributes') -PathType Leaf)) { throw 'Website must declare Git byte preservation.' }
+if ((Get-Content -Raw -LiteralPath (Join-Path $site 'index.html')) -notmatch 'download="ForgeSweeper\.exe"') {
+    throw 'The standalone download must use the executable name required for elevated workspaces.'
+}
 $fixture = Join-Path $projectRoot ('artifacts\website-git-test\' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $fixture -Force | Out-Null
 # Exercise real checksummed text assets under Windows Git line-ending conversion.

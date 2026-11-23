@@ -188,7 +188,7 @@ footer{color:var(--muted);font-size:.9rem;margin-top:42px;border-top:1px solid v
 <div class="card">
 <p>Released {{RELEASED}} &middot; Windows 10 2004+ / Windows 11, x64 &middot; {{ZIPSIZE}}</p>
 <p><a class="button" href="{{ZIPURL}}">Download for Windows x64 (.zip)</a>
-<a class="button secondary" href="{{EXEURL}}">Single executable</a></p>
+<a class="button secondary" download="ForgeSweeper.exe" href="{{EXEURL}}">Single executable</a></p>
 <p><a href="{{SUMSURL}}">SHA-256 checksums</a> &middot; <a href="{{UNBLOCKURL}}">Unblock helper</a> &middot; <a href="{{PRIVACYURL}}">Privacy policy</a></p>
 <p class="small">Signing status: no SignPath Foundation approval or signature has been obtained for this release. See the code signing policy below.</p>
 </div>
@@ -212,7 +212,7 @@ footer{color:var(--muted);font-size:.9rem;margin-top:42px;border-top:1px solid v
 <p>Maintenance Overview brings cleanup, local drive space, software and driver check results, and Windows restart indicators together in one read-only view.</p>
 <ul>
 <li><code>{{ZIPNAME}}</code> &mdash; portable build with the executable, WinGet metadata, checksums and unblock helper.</li>
-<li><code>{{EXENAME}}</code> &mdash; the single executable; it restores the small WinGet metadata file beside itself when needed.</li>
+<li><code>{{EXENAME}}</code> &mdash; save as <code>ForgeSweeper.exe</code> for administrator workspaces and self-tests. It restores the small WinGet metadata file beside itself when needed.</li>
 </ul>
 <p>Preferences, reports and driver recovery exports live in a <code>Data</code> folder beside the executable. Keep that folder with the app to retain them.</p>
 
