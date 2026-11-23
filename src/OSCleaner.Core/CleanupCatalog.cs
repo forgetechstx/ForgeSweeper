@@ -8,16 +8,10 @@ public static class CleanupCatalog
         var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var common = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
-        // Use the ambient temp directory only when it is a safe cleanup root. A TEMP
-        // redirected into Documents/Desktop would otherwise turn the default category
-        // into a recursive personal-file deleter; fall back to the standard location.
-        var ambientTemp = Path.GetTempPath();
-        var userTemp = PathSafety.IsValidCleanupRoot(ambientTemp)
-            ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(ambientTemp))
-            : Path.Combine(local, "Temp");
+        var userTemp = Path.Combine(local, "Temp");
         var targets = new List<CleanupTarget>
         {
-            new("user-temp", "User temporary files", "Temporary files older than 24 hours in your user temp folder. Files in use are skipped.", "Windows", [userTemp]),
+            new("user-temp", "User temporary files", "Temporary files older than 24 hours in your user temp folder. Files in use are skipped.", "Windows", Path.IsPathFullyQualified(userTemp) ? [userTemp] : []),
             new("windows-temp", "Windows temporary files", "System temporary files older than 24 hours. Some files require administrator access.", "Windows", [Path.Combine(windows, "Temp")]),
             new("directx-cache", "DirectX shader cache", "Cached shaders are rebuilt by games and Windows when needed.", "Windows", [Path.Combine(local, "D3DSCache")]),
             new("error-reports", "Windows error reports", "Archived and queued diagnostic reports. Removes information useful for troubleshooting.", "Windows", [Path.Combine(local, "Microsoft", "Windows", "WER", "ReportArchive"), Path.Combine(local, "Microsoft", "Windows", "WER", "ReportQueue"), Path.Combine(common, "Microsoft", "Windows", "WER", "ReportArchive"), Path.Combine(common, "Microsoft", "Windows", "WER", "ReportQueue")], false),

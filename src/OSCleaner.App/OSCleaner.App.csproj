@@ -5,7 +5,7 @@
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
     <AssemblyName>ForgeSweeper</AssemblyName>
-    <Version>0.12.0</Version>
+    <Version>0.12.1</Version>
     <Product>ForgeSweeper</Product>
     <Authors>forgetechstx</Authors>
     <Company>Forge Technologies</Company>
@@ -20,4 +20,11 @@
     <ProjectReference Include="../OSCleaner.Core/OSCleaner.Core.csproj" />
     <ProjectReference Include="../OSCleaner.Windows/OSCleaner.Windows.csproj" />
   </ItemGroup>
+  <Target Name="CapturePortableInventory" AfterTargets="Publish" Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <PortableDeps Include="@(FilesToBundle)" Condition="'%(FilesToBundle.RelativePath)' == '$(AssemblyName).deps.json'" />
+    </ItemGroup>
+    <Error Condition="'@(PortableDeps->Count())' != '1'" Text="Expected exactly one dependency graph in the portable bundle." />
+    <Copy SourceFiles="@(PortableDeps)" DestinationFiles="$(PublishDir)/publish.deps.json" />
+  </Target>
 </Project>

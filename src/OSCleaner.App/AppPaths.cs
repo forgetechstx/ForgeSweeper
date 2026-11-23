@@ -15,12 +15,12 @@ internal static class AppPaths
     public static string EnsureDataDirectory(params string[] segments)
     {
         var path = DataFolder;
-        Directory.CreateDirectory(path);
+        PathSafety.EnsureSafeDirectory(path);
         AssertSafe(path);
         foreach (var segment in segments)
         {
             path = Path.Combine(path, segment);
-            Directory.CreateDirectory(path);
+            PathSafety.EnsureSafeDirectory(path);
             AssertSafe(path);
         }
         return path;

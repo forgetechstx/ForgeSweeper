@@ -57,7 +57,7 @@ public static class CookieKeepListStore
         if (bytes.Length > MaximumBytes)
             throw new InvalidDataException("Cookie keep lists exceed the supported 256 KiB size. The existing settings were preserved.");
         var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
-        Directory.CreateDirectory(directory);
+        PathSafety.EnsureSafeDirectory(directory);
         if (PathSafety.HasReparseAncestor(directory))
             throw new IOException("Cookie keep lists cannot be written through a symbolic link or junction.");
         var staging = path + "." + Guid.NewGuid().ToString("N") + ".tmp";

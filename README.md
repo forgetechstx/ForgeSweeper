@@ -5,7 +5,7 @@ Repository: **[forgetechstx/ForgeSweeper](https://github.com/forgetechstx/ForgeS
 
 See the [code signing policy](CODE-SIGNING.md). The SignPath Foundation application was submitted. Approval and signing are pending.
 
-A portable Windows cleaner built with C# and WPF. Version **0.12.0** adds a read-only Maintenance Overview for cleanup, storage, updates, and restart status. It retains the previous security and correctness improvements: it verifies the running executable before a UAC elevation and warns on unsigned portable builds, refuses cleanup roots inside personal folders, defers scheduled cleaning while a review is open, stabilises cookie keep-list keys across profile moves, aligns report-export limits with what cleanup writes, publishes releases without the maintainer's Data folder, and moves blocking Windows Update Agent work off the UI thread. It also tightens driver/software/repair evidence, process-pause policy, activity ordering, and test/version reporting. Reviewed Recycle Bin cleaning, portable activity history and exportable activity reports, per-profile browser cookie keep lists, WinGet activation, cleanup, Windows diagnostics and repair, browser privacy cleaning, manual process pausing, monitoring, and inspection tools remain available. The product goal is a broad CCleaner Professional-style toolkit; the current release does **not** have full feature parity.
+A portable Windows cleaner built with C# and WPF. Version **0.12.1** restricts default temporary-file cleaning to the standard user Temp folder and checks current portable settings before cleanup. It includes a read-only Maintenance Overview for cleanup, storage, updates, and restart status. It retains the previous security and correctness improvements: it verifies the running executable before a UAC elevation and warns on unsigned portable builds, refuses cleanup roots inside personal folders, defers scheduled cleaning while a review is open, stabilises cookie keep-list keys across profile moves, aligns report-export limits with what cleanup writes, publishes releases without the maintainer's Data folder, and moves blocking Windows Update Agent work off the UI thread. It also tightens driver/software/repair evidence, process-pause policy, activity ordering, and test/version reporting. Reviewed Recycle Bin cleaning, portable activity history and exportable activity reports, per-profile browser cookie keep lists, WinGet activation, cleanup, Windows diagnostics and repair, browser privacy cleaning, manual process pausing, monitoring, and inspection tools remain available. The product goal is a broad CCleaner Professional-style toolkit; the current release does **not** have full feature parity.
 
 ## Run without installing
 
@@ -38,7 +38,7 @@ Driver inventory and online update checks are available in the normal app. Insta
 
 ## Current features
 
-| Area | v0.12.0 behavior | Status |
+| Area | v0.12.1 behavior | Status |
 | --- | --- | --- |
 | Maintenance overview | Active cleanup scan, local drive space, software and driver check summaries, and restart indicators in one read-only view | Implemented |
 | Windows cleanup | Current-user temp files, Windows temp files, and DirectX shader caches | Implemented |

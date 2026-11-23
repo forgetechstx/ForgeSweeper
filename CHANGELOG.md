@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.1
+
+- Restrict default user-temp scans to the standard user Temp directory.
+- Invalidate stale cleanup plans across open windows and pause cleaning when portable settings are unreadable. Reviewed recovery preserves the old file.
+- Check portable directory ancestors before creating children.
+- Inventory the self-contained runtime from the bundled dependency graph and publish license and notice files.
+- Test storage rows and restart indicator states using deterministic overview fixtures.
+
 ## 0.12.0
 
 - Add a read-only Maintenance Overview for the active cleanup scan, local drives, existing software and driver check results, and common Windows restart indicators.

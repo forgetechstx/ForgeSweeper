@@ -57,7 +57,7 @@ public partial class MainWindow
         if (!Confirm($"Replace the current cleaning preferences and cookie keep lists with this file?\n\n" +
             $"Excluded paths: {imported.ExcludedPaths.Length:N0}\nCookie keep lists: {imported.CookieKeepLists.Count:N0}\n\n" +
             $"Schedule: {schedule}\n\n" +
-            "Existing preferences and keep lists in the portable Data folder will be overwritten.",
+            "Existing preferences and keep lists in the portable Data folder will be replaced. The previous settings file will be retained as a .bak copy.",
             "Import settings")) return;
         if (imported.ScheduleEnabled && imported.AutoClean &&
             !Confirm($"Enable permanent scheduled cleanup daily at {imported.ScheduleTime} while ForgeSweeper is open?\n\nOnly eligible default cache files will be cleaned. Age limits and exclusions apply.",
@@ -65,7 +65,11 @@ public partial class MainWindow
         try
         {
             foreach (var exclusion in imported.ExcludedPaths) ValidateExclusion(exclusion, requireExists: false);
-            var preferences = ToPreferences(PortableSettingsStore.Save(_dataFolder, _ => imported));
+            var saved = PortableSettingsStore.ReplaceReviewed(_dataFolder, imported);
+            _policyRevision = saved.Serialize();
+            _policyUnreadable = false;
+            ResetSettingsButton.Visibility = Visibility.Collapsed;
+            var preferences = ToPreferences(saved);
             _preferences = preferences;
             AgeSelect.SelectedIndex = preferences.MinimumAgeHours == 168 ? 1 : 0;
             ExclusionsBox.Text = string.Join(Environment.NewLine, preferences.ExcludedPaths);
@@ -80,6 +84,21 @@ public partial class MainWindow
             StatusText.Text = "Settings imported. Scan and preview again to apply them.";
         }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not import settings"); }
+    }
+
+    private void ResetSettingsClick(object sender, RoutedEventArgs e)
+    {
+        if (_busy || !_policyUnreadable || !Confirm("Reset exclusions and cookie keep lists to empty and disable scheduling? The previous settings file will be preserved beside its replacement.", "Recover settings")) return;
+        try
+        {
+            PortableSettingsStore.ReplaceReviewed(_dataFolder, ToPortableSettings(new(), new()));
+            LoadPreferences();
+            InvalidateScan();
+            RefreshBrowserProfiles();
+            UpdateSchedule();
+            StatusText.Text = "Defaults restored. Review your exclusions and kept sites before cleaning.";
+        }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not restore settings"); }
     }
 
     private static Preferences ToPreferences(PortableSettings settings) => new()

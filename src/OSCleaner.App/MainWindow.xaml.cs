@@ -27,6 +27,8 @@ public partial class MainWindow : Window
     private bool _busy, _batchSelection, _monitorBusy, _dialogOpen;
     private long _sessionBytes, _selectedBytes;
     private int _selectedCount;
+    private string? _policyRevision;
+    private bool _policyUnreadable;
     private Preferences _preferences = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private DateTime _nextMonitor = DateTime.Now.AddMinutes(15);
@@ -108,6 +110,7 @@ public partial class MainWindow : Window
     private async void ScanClick(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
+        if (!CheckCurrentPolicy()) return;
         var options = CreateOptions();
         if (options.Targets.Count == 0) { StatusText.Text = "Select at least one cleanup category first."; return; }
         InvalidateScan();
@@ -146,7 +149,7 @@ public partial class MainWindow : Window
 
     private async void CleanClick(object sender, RoutedEventArgs e)
     {
-        if (_busy || _scan is null || _scanOptions is null) return;
+        if (_busy || !CheckCurrentPolicy() || _scan is null || _scanOptions is null) return;
         FilesGrid.CommitEdit(DataGridEditingUnit.Cell, true);
         FilesGrid.CommitEdit(DataGridEditingUnit.Row, true);
         var selected = _files.Where(f => f.Selected).Select(f => f.File).ToArray();
@@ -160,7 +163,7 @@ public partial class MainWindow : Window
         await RunOperation(async token =>
         {
             EnsureReportsWritable();
-            _lastCleanup = await Task.Run(() => _engine.Clean(scan, selected.Select(f => f.FullPath).ToArray(), options, Progress(), token));
+            _lastCleanup = await Task.Run(() => PortableSettingsStore.WithReviewedPolicy(_dataFolder, _policyRevision, () => _engine.Clean(scan, selected.Select(f => f.FullPath).ToArray(), options, Progress(), token)));
             _sessionBytes += _lastCleanup.DeletedBytes;
             SessionCleaned.Text = FormatBytes(_sessionBytes);
             var reportStatus = await SaveCleanupReportAsync(_lastCleanup);
@@ -447,19 +450,34 @@ public partial class MainWindow : Window
         {
             var path = Path.Combine(_dataFolder, "preferences.json");
             var stored = PortableSettingsStore.Read(_dataFolder);
+            _preferences = new();
             if (stored is not null) _preferences = ToPreferences(stored);
             else if (File.Exists(path))
             {
                 if (PathSafety.HasReparseAncestor(path)) throw new IOException("Legacy preferences cannot be linked.");
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
                 if (stream.Length > PortableSettings.MaximumBytes) throw new InvalidDataException("Legacy preferences are too large.");
-                _preferences = JsonSerializer.Deserialize<Preferences>(stream) ?? new();
+                _preferences = JsonSerializer.Deserialize<Preferences>(stream) ?? throw new InvalidDataException("Empty legacy preferences.");
             }
             if (_preferences.MinimumAgeHours is not (24 or 168) || _preferences.ExcludedPaths is null ||
                 !TimeOnly.TryParseExact(_preferences.ScheduleTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) throw new InvalidDataException("Invalid preferences");
             foreach (var exclusion in _preferences.ExcludedPaths) ValidateExclusion(exclusion, requireExists: false);
+            if (stored is null && (File.Exists(path) || File.Exists(Path.Combine(_dataFolder, "cookie-keep-lists.json"))))
+            {
+                stored = PortableSettingsStore.Save(_dataFolder, current =>
+                    current ?? ToPortableSettings(_preferences, LoadLegacyCookieKeepLists()));
+                _preferences = ToPreferences(stored);
+            }
+            _policyRevision = stored?.Serialize();
+            _policyUnreadable = false;
         }
-        catch { _preferences = new(); StatusText.Text = "Preferences could not be read; safe defaults are active."; }
+        catch
+        {
+            _preferences = new();
+            _policyUnreadable = true;
+            StatusText.Text = "Cleaning is paused. Import a settings backup or reset settings to restore your cleanup policy.";
+        }
+        ResetSettingsButton.Visibility = _policyUnreadable ? Visibility.Visible : Visibility.Collapsed;
         AgeSelect.SelectedIndex = _preferences.MinimumAgeHours == 168 ? 1 : 0;
         ExclusionsBox.Text = string.Join(Environment.NewLine, _preferences.ExcludedPaths);
         MonitorEnabled.IsChecked = _preferences.MonitorEnabled;
@@ -467,6 +485,23 @@ public partial class MainWindow : Window
         ScheduleTime.Text = _preferences.ScheduleTime;
         ScheduleAction.SelectedIndex = _preferences.AutoClean ? 1 : 0;
     }
+    private bool CheckCurrentPolicy()
+    {
+        try
+        {
+            if (!_policyUnreadable && PortableSettingsStore.Read(_dataFolder)?.Serialize() == _policyRevision) return true;
+        }
+        catch (Exception) { }
+        LoadPreferences();
+        InvalidateScan();
+        InvalidateBrowserScan();
+        _browserProfilesLoaded = false;
+        if (BrowserPage.Visibility == Visibility.Visible) RefreshBrowserProfiles();
+        UpdateSchedule();
+        if (!_policyUnreadable) StatusText.Text = "Portable settings changed. Review the refreshed settings and scan again.";
+        return false;
+    }
+
     private void SavePreferences(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
@@ -488,8 +523,13 @@ public partial class MainWindow : Window
         };
         try
         {
-            PortableSettingsStore.Save(_dataFolder, current =>
-                ToPortableSettings(preferences, current?.CookieKeepLists ?? LoadLegacyCookieKeepLists()));
+            if (!CheckCurrentPolicy()) return;
+            var saved = PortableSettingsStore.Save(_dataFolder, current =>
+            {
+                PortableSettingsStore.RequireRevision(current, _policyRevision);
+                return ToPortableSettings(preferences, current?.CookieKeepLists ?? LoadLegacyCookieKeepLists());
+            });
+            _policyRevision = saved.Serialize();
             _preferences = preferences; InvalidateScan(); InvalidateBrowserScan(); UpdateSchedule(); _nextMonitor = DateTime.Now.AddMinutes(15);
             StatusText.Text = "Preferences saved beside the app. Scan again to apply the new rules.";
         }
@@ -510,6 +550,7 @@ public partial class MainWindow : Window
         if (_dialogOpen || _softwareWorkspace || _softwareBusy) return;
         if (MonitorPage.Visibility == Visibility.Visible) await RefreshMonitor();
         if (_busy || _dialogOpen) return;
+        if (_policyUnreadable || !CheckCurrentPolicy()) return;
         var now = DateTime.Now;
         var scheduled = _preferences.ScheduleEnabled && now >= _nextSchedule;
         var monitoring = _preferences.MonitorEnabled && now >= _nextMonitor;
@@ -534,7 +575,7 @@ public partial class MainWindow : Window
             if (!autoClean) { SetActivityResult(result.Notices.Count > 0 ? "Completed with notes" : "Completed", $"{result.Files.Count:N0} eligible files; {FormatBytes(result.TotalBytes)}; {result.Notices.Count:N0} notes. Scan only."); StatusText.Text = $"{(scheduled ? "Scheduled scan" : "Monitor")}: {FormatBytes(result.TotalBytes)} eligible in default cache categories. Open Cleaner and scan to review."; ScheduleStatus.Text = $"Last check {DateTime.Now:t}: {FormatBytes(result.TotalBytes)} found. Next job: {(_nextSchedule == DateTime.MaxValue ? "none" : _nextSchedule.ToString("g"))}"; return; }
             // Invalidate a manual plan before any background deletion.
             InvalidateScan();
-            _lastCleanup = await Task.Run(() => _engine.Clean(result, result.Files.Select(f => f.FullPath).ToArray(), options, Progress(), token));
+            _lastCleanup = await Task.Run(() => PortableSettingsStore.WithReviewedPolicy(_dataFolder, _policyRevision, () => _engine.Clean(result, result.Files.Select(f => f.FullPath).ToArray(), options, Progress(), token)));
             _sessionBytes += _lastCleanup.DeletedBytes; SessionCleaned.Text = FormatBytes(_sessionBytes);
             ExportButton.IsEnabled = true;
             StatusText.Text = await SaveCleanupReportAsync(_lastCleanup);

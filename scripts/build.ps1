@@ -118,6 +118,7 @@ else {
 
 $executable = Get-Item -LiteralPath (Join-Path $releasePath 'ForgeSweeper.exe')
 $checksum = Get-FileHash -LiteralPath $executable.FullName -Algorithm SHA256
+$checksum.Hash | Set-Content -LiteralPath (Join-Path $stagingPath 'release-exe.sha256') -Encoding ascii
 if (Test-Path -LiteralPath (Join-Path $releasePath 'Data')) {
     Write-Warning 'dist\win-x64 contains a live Data folder from local use. Do not distribute this folder; use scripts\package.ps1 to create the release archive.'
 }

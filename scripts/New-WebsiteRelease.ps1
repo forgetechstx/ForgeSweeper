@@ -49,6 +49,8 @@ Copy-Item -LiteralPath (Join-Path $projectRoot 'scripts\Unblock-Portable.ps1') -
 function Get-Hash([string]$path) { (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash }
 function Get-Mib([string]$path) { '{0:N1} MiB' -f ((Get-Item -LiteralPath $path).Length / 1MB) }
 
+Copy-Item -LiteralPath (Join-Path $projectRoot 'LICENSE') -Destination (Join-Path $site 'LICENSE.txt')
+Copy-Item -LiteralPath (Join-Path $projectRoot 'THIRD-PARTY-NOTICES.md') -Destination (Join-Path $site 'THIRD-PARTY-NOTICES.txt')
 $zipHash = Get-Hash (Join-Path $site $zipName)
 $exeHash = Get-Hash (Join-Path $site $exeName)
 $signature = Get-AuthenticodeSignature -FilePath $executable
@@ -61,7 +63,7 @@ ForgeSweeper $version - Windows x64 portable build
 Recommended download:
   $zipName
   Contains ForgeSweeper.exe, Microsoft.Management.Deployment.winmd, README.txt,
-  Unblock-Portable.ps1 and SHA256SUMS.txt.
+  Unblock-Portable.ps1, LICENSE, THIRD-PARTY-NOTICES.md and SHA256SUMS.txt.
 
 Single executable:
   $exeName
@@ -123,6 +125,9 @@ a{color:#087f65}
 Set-Content -LiteralPath (Join-Path $site '.nojekyll') -Value '' -Encoding ascii
 
 $sums = @(
+    foreach ($notice in 'LICENSE.txt','THIRD-PARTY-NOTICES.txt') {
+        '{0}  {1}' -f (Get-Hash (Join-Path $site $notice)), $notice
+    }
     "$zipHash  $zipName"
     "$exeHash  $exeName"
     (('{0}  {1}' -f (Get-Hash (Join-Path $site $unblockName)), $unblockName))
@@ -211,6 +216,8 @@ footer{color:var(--muted);font-size:.9rem;margin-top:42px;border-top:1px solid v
 </ul>
 <p>Preferences, reports and driver recovery exports live in a <code>Data</code> folder beside the executable. Keep that folder with the app to retain them.</p>
 
+<p><a href="LICENSE.txt">Project license</a> &middot; <a href="THIRD-PARTY-NOTICES.txt">Third-party notices</a></p>
+
 <h2>Requirements and notes</h2>
 <ul>
 <li>Windows 10 version 2004 or newer, or Windows 11, on x64. No separate .NET installation is required.</li>
@@ -248,6 +255,9 @@ $release = [ordered]@{
     signatureStatus = $signature.Status.ToString()
     publisher = $publisher
     files = @(
+        foreach ($notice in 'LICENSE.txt','THIRD-PARTY-NOTICES.txt') {
+            [ordered]@{ name = $notice; size = (Get-Item (Join-Path $site $notice)).Length; sha256 = (Get-Hash (Join-Path $site $notice)) }
+        }
         [ordered]@{ name = $zipName; size = (Get-Item (Join-Path $site $zipName)).Length; sha256 = $zipHash }
         [ordered]@{ name = $exeName; size = (Get-Item (Join-Path $site $exeName)).Length; sha256 = $exeHash }
         [ordered]@{ name = $unblockName; size = (Get-Item (Join-Path $site $unblockName)).Length; sha256 = (Get-Hash (Join-Path $site $unblockName)) }

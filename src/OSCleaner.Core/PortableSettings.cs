@@ -38,15 +38,13 @@ public sealed record PortableSettings(
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         { throw new InvalidDataException("An excluded path is not a valid local absolute path: " + ex.Message, ex); }
         var lists = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        if (value.CookieKeepLists is not null)
+        if (value.CookieKeepLists is null) throw new InvalidDataException("The settings file has no cookie keep lists.");
+        if (value.CookieKeepLists.Count > 256) throw new InvalidDataException("The settings file has too many cookie keep lists.");
+        foreach (var pair in value.CookieKeepLists)
         {
-            if (value.CookieKeepLists.Count > 256) throw new InvalidDataException("The settings file has too many cookie keep lists.");
-            foreach (var pair in value.CookieKeepLists)
-            {
-                if (string.IsNullOrWhiteSpace(pair.Key)) throw new InvalidDataException("A cookie keep list has no profile identity.");
-                try { lists[pair.Key] = CookieKeepList.Normalize(pair.Value ?? []); }
-                catch (ArgumentException ex) { throw new InvalidDataException("Cookie keep list for '" + pair.Key + "' is invalid: " + ex.Message, ex); }
-            }
+            if (string.IsNullOrWhiteSpace(pair.Key)) throw new InvalidDataException("A cookie keep list has no profile identity.");
+            try { lists[pair.Key] = CookieKeepList.Normalize(pair.Value ?? throw new InvalidDataException("A cookie keep list has no entries array.")); }
+            catch (ArgumentException ex) { throw new InvalidDataException("Cookie keep list for '" + pair.Key + "' is invalid: " + ex.Message, ex); }
         }
         return value with { ExcludedPaths = exclusions, CookieKeepLists = lists };
     }

@@ -35,6 +35,9 @@ try {
     Copy-Item -LiteralPath $executable -Destination (Join-Path $staging 'ForgeSweeper.exe')
     Copy-Item -LiteralPath $metadata -Destination (Join-Path $staging 'Microsoft.Management.Deployment.winmd')
     Copy-Item -LiteralPath (Join-Path $projectRoot 'scripts\Unblock-Portable.ps1') -Destination (Join-Path $staging 'Unblock-Portable.ps1')
+    foreach ($notice in 'LICENSE', 'THIRD-PARTY-NOTICES.md') {
+        Copy-Item -LiteralPath (Join-Path $projectRoot $notice) -Destination $staging
+    }
     $readme = @"
 ForgeSweeper $version - portable Windows build
 
@@ -62,7 +65,7 @@ See README.md in the source checkout for details.
     $lines = foreach ($file in Get-ChildItem -LiteralPath $staging -File | Sort-Object Name) {
         '{0}  {1}' -f (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash, $file.Name
     }
-    # The manifest itself is not hashed; list only the two portable files.
+    # The manifest itself is not hashed.
     Set-Content -LiteralPath (Join-Path $staging 'SHA256SUMS.txt') -Value $lines -Encoding ascii
     if (Test-Path -LiteralPath (Join-Path $staging 'Data')) {
         throw 'The release archive may not contain a Data folder.'

@@ -19,32 +19,25 @@ if ([string]::IsNullOrWhiteSpace($OutputPath)) {
 }
 New-Item -ItemType Directory -Path (Split-Path -Parent $OutputPath) -Force | Out-Null
 
-$raw = dotnet list $solution package --include-transitive --format json | Out-String
-if ($LASTEXITCODE -ne 0) { throw "dotnet list package failed with exit code $LASTEXITCODE." }
-$listing = $raw | ConvertFrom-Json
-$components = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::OrdinalIgnoreCase)
-foreach ($proj in @($listing.projects)) {
-    foreach ($framework in @($proj.frameworks)) {
-        $packages = @()
-        foreach ($propertyName in @('topLevelPackages', 'transitivePackages')) {
-            $member = $framework.PSObject.Properties[$propertyName]
-            if ($null -ne $member -and $null -ne $member.Value) { $packages += @($member.Value) }
-        }
-        foreach ($package in $packages) {
-            if (-not $package -or [string]::IsNullOrWhiteSpace($package.id)) { continue }
-            $name = [string]$package.id
-            $resolved = [string]$package.resolvedVersion
-            if ([string]::IsNullOrWhiteSpace($resolved)) { continue }
-            $key = "$name@$resolved"
-            if ($components.ContainsKey($key)) { continue }
-            $components[$key] = [ordered]@{
-                type = 'library'
-                name = $name
-                version = $resolved
-                purl = "pkg:nuget/$name@$resolved"
-            }
-        }
-    }
+$staging = Join-Path $projectRoot 'artifacts\publish\win-x64'
+$graph = Get-Content -Raw -LiteralPath (Join-Path $staging 'publish.deps.json') | ConvertFrom-Json
+$target = $graph.runtimeTarget.name
+if (-not $target.EndsWith('/win-x64')) { throw 'Expected a Windows x64 publish inventory.' }
+$entries = $graph.targets.PSObject.Properties[$target].Value
+if (-not $entries.PSObject.Properties["ForgeSweeper/$version"]) { throw 'Incorrect publish version.' }
+$exe = Join-Path $projectRoot 'dist\win-x64\ForgeSweeper.exe'
+$hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+$expected = Get-Content -LiteralPath (Join-Path $staging 'release-exe.sha256')
+if ($hash -ne $expected) { throw 'The release executable differs from the captured publish.' }
+$components = foreach ($entry in $entries.PSObject.Properties) {
+    $kind = $graph.libraries.PSObject.Properties[$entry.Name].Value.type
+    if ($kind -eq 'project') { continue }
+    $name, $resolved = $entry.Name.Split('/')
+    $name = $name -replace '^runtimepack\.', ''
+    [ordered]@{ type = 'library'; name = $name; version = $resolved; purl = "pkg:nuget/$name@$resolved" }
+}
+foreach ($required in 'Microsoft.NETCore.App.Runtime.win-x64','Microsoft.WindowsDesktop.App.Runtime.win-x64') {
+    if (-not ($components | Where-Object { $_.name -eq $required })) { throw "Missing bundled runtime: $required" }
 }
 
 $bom = [ordered]@{
@@ -54,9 +47,9 @@ $bom = [ordered]@{
     metadata = [ordered]@{
         timestamp = (Get-Date).ToUniversalTime().ToString('o')
         tools = @([ordered]@{ vendor = 'ForgeSweeper'; name = 'New-Sbom.ps1'; version = '1' })
-        component = [ordered]@{ type = 'application'; name = 'ForgeSweeper'; version = $version }
+        component = [ordered]@{ type = 'application'; name = 'ForgeSweeper'; version = $version; hashes = @(@{ alg = 'SHA-256'; content = $hash.ToLowerInvariant() }) }
     }
-    components = @($components.Values | Sort-Object { $_.name })
+    components = @($components | Sort-Object { $_.name })
 }
 $bom | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $OutputPath -Encoding utf8
 Write-Host "SBOM: $OutputPath"

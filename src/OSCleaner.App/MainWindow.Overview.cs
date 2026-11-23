@@ -29,17 +29,15 @@ public partial class MainWindow
         }
     }
 
-    private async Task ReadOverviewStorage()
+    private async Task ReadOverviewStorage(Func<IReadOnlyList<DriveSummary>>? read = null)
     {
         try
         {
-            var drives = await Task.Run(SystemTools.GetDrives);
+            var drives = await Task.Run(read ?? SystemTools.GetDrives);
             var systemRoot = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
-            OverviewDrives.ItemsSource = drives.Select(d => new
-            {
-                Label = string.Equals(d.Name, systemRoot, StringComparison.OrdinalIgnoreCase) ? $"{d.Name}  Windows" : d.Name,
-                Space = $"{FormatBytes(d.FreeBytes)} available of {FormatBytes(d.TotalBytes)}"
-            }).ToArray();
+            OverviewDrives.ItemsSource = drives.Select(d => new OverviewDriveRow(
+                string.Equals(d.Name, systemRoot, StringComparison.OrdinalIgnoreCase) ? $"{d.Name}  Windows" : d.Name,
+                $"{FormatBytes(d.FreeBytes)} available of {FormatBytes(d.TotalBytes)}")).ToArray();
             OverviewStorageStamp.Text = drives.Count == 0 ? "No ready local drives could be read."
                 : $"Read at {DateTime.Now:g} · Ready local drives";
         }
@@ -50,11 +48,11 @@ public partial class MainWindow
         }
     }
 
-    private async Task ReadOverviewRestart()
+    private async Task ReadOverviewRestart(Func<SystemRepairReadiness>? read = null)
     {
         try
         {
-            var readiness = await Task.Run(_repairEngine.Inspect);
+            var readiness = await Task.Run(read ?? _repairEngine.Inspect);
             OverviewRestart.Text = readiness.RestartPending switch
             {
                 true => "Restart pending",
@@ -86,6 +84,21 @@ public partial class MainWindow
     internal async Task<bool> VerifyMaintenanceOverviewAsync()
     {
         await RefreshOverview();
+        await ReadOverviewStorage(() => [new DriveSummary(@"Z:\", 4096, 1024)]);
+        if (OverviewDrives.ItemsSource is not OverviewDriveRow[] { Length: 1 } rows ||
+            !rows[0].Label.StartsWith(@"Z:\") || rows[0].Space != $"{FormatBytes(1024)} available of {FormatBytes(4096)}") return false;
+        await ReadOverviewStorage(() => []);
+        if (OverviewDrives.Items.Count != 0 || OverviewStorageStamp.Text != "No ready local drives could be read.") return false;
+        await ReadOverviewStorage(() => throw new IOException());
+        if (OverviewDrives.ItemsSource is not null || OverviewStorageStamp.Text != "Local storage status is unavailable.") return false;
+        foreach (var (pending, label) in new (bool?, string)[] {
+            (true, "Restart pending"), (false, "No pending restart indicator found"), (null, "Restart status unknown") })
+        {
+            await ReadOverviewRestart(() => new(false, pending, null, "", [], DateTime.UtcNow));
+            if (OverviewRestart.Text != label) return false;
+        }
+        await ReadOverviewRestart(() => throw new IOException());
+        if (OverviewRestart.Text != "Restart status unavailable") return false;
         return OverviewCleanupStamp.Text == "No active cleanup scan"
             && OverviewSoftware.Text.StartsWith("No current check", StringComparison.Ordinal)
             && OverviewDrivers.Text.StartsWith("No current check", StringComparison.Ordinal)
@@ -94,6 +107,8 @@ public partial class MainWindow
             && !string.IsNullOrWhiteSpace(OverviewRestart.Text)
             && OverviewRefresh.IsEnabled;
     }
+
+    private sealed record OverviewDriveRow(string Label, string Space);
 
     private static string DescribeUpdate(UpdateOverview status)
     {

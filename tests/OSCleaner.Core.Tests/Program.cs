@@ -430,6 +430,46 @@ Test("portable settings commit together and preserve the previous snapshot on fa
         "Updating preferences lost the existing cookie policy.");
 });
 
+Test("default user temp ignores ordinary folders in TEMP and TMP", fixture =>
+{
+    var temp = Environment.GetEnvironmentVariable("TEMP");
+    var tmp = Environment.GetEnvironmentVariable("TMP");
+    try
+    {
+        Environment.SetEnvironmentVariable("TEMP", fixture);
+        Environment.SetEnvironmentVariable("TMP", fixture);
+        var root = CleanupCatalog.CreateDefault().Single(t => t.Id == "user-temp").Roots.Single();
+        Assert(PathSafety.Comparer.Equals(root, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp")), "Ambient temp entered default scope.");
+    }
+    finally { Environment.SetEnvironmentVariable("TEMP", temp); Environment.SetEnvironmentVariable("TMP", tmp); }
+});
+
+Test("reviewed actions exclude concurrent policy edits and reject stale and corrupt snapshots", fixture =>
+{
+    var initial = PortableSettingsStore.Save(fixture, _ => new(1, 24, [], false, true, "18:00", true, new()));
+    var revision = initial.Serialize();
+    PortableSettingsStore.WithReviewedPolicy(fixture, revision, () =>
+    {
+        Task.Run(() =>
+        {
+            try { PortableSettingsStore.Save(fixture, _ => initial); }
+            catch (IOException) { return; }
+            throw new Exception("Concurrent writer entered a reviewed action.");
+        }).GetAwaiter().GetResult();
+        return true;
+    });
+    PortableSettingsStore.Save(fixture, _ => initial with { ScheduleEnabled = false, ExcludedPaths = [fixture] });
+    try { PortableSettingsStore.WithReviewedPolicy<bool>(fixture, revision, () => throw new Exception("Stale action ran.")); }
+    catch (InvalidOperationException) { }
+    var path = Path.Combine(fixture, PortableSettingsStore.FileName);
+    File.WriteAllText(path, "broken");
+    try { PortableSettingsStore.WithReviewedPolicy<bool>(fixture, null, () => throw new Exception("Corrupt policy allowed cleanup.")); }
+    catch (InvalidDataException) { }
+    PortableSettingsStore.ReplaceReviewed(fixture, initial);
+    Assert(File.ReadAllText(Directory.GetFiles(fixture, "*.bak").Single()) == "broken" &&
+        PortableSettingsStore.Read(fixture)!.Serialize() == revision, "Reviewed recovery failed to preserve old settings.");
+});
+
 Test("oversized legacy cookie rules leave the previous file readable", fixture =>
 {
     var path = Path.Combine(fixture, "cookie-keep-lists.json");
@@ -532,6 +572,9 @@ if (OperatingSystem.IsWindows())
         var info = new FileInfo(kept);
         var fake = new FileCandidate("fixture", "Test files", linkedFile, root, info.Length, info.LastWriteTimeUtc, info.CreationTimeUtc);
         Assert(engine.Clean(new([fake], [], DateTime.UtcNow, DateTime.UtcNow), [linkedFile], Options(root)).DeletedCount == 0 && File.Exists(kept), "Cleanup followed a junction.");
+        try { new ActivityHistory(Path.Combine(junction, "missing", "activity")).Start("fixture", "fixture"); }
+        catch (IOException) { }
+        Assert(!Directory.Exists(Path.Combine(outside, "missing")), "Writer created a child through a junction.");
         // Delete only the junction entry, never its contents.
         Directory.Delete(junction);
     });

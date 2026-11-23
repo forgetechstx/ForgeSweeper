@@ -62,13 +62,17 @@ public partial class MainWindow
         try
         {
             var domains = CookieKeepList.Normalize(row.KeepText.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-            PortableSettingsStore.Save(_dataFolder, current =>
+            if (!CheckCurrentPolicy()) return;
+            var saved = PortableSettingsStore.Save(_dataFolder, current =>
             {
+                PortableSettingsStore.RequireRevision(current, _policyRevision);
                 current ??= ToPortableSettings(_preferences, LoadLegacyCookieKeepLists());
                 current.CookieKeepLists.Remove(BrowserProfileCatalog.LegacyId(row.Profile));
                 current.CookieKeepLists[row.Profile.Id] = domains;
                 return current;
             });
+            _policyRevision = saved.Serialize();
+            InvalidateScan();
             row.KeepText = string.Join(Environment.NewLine, domains);
             InvalidateBrowserScan();
             StatusText.Text = "Cookie keep list saved for this profile. Preview again before cleaning.";
@@ -116,7 +120,7 @@ public partial class MainWindow
 
     private async void BrowserPreviewClick(object sender, RoutedEventArgs e)
     {
-        if (_busy) return;
+        if (_busy || !CheckCurrentPolicy()) return;
         var kinds = new List<BrowserDataKind>();
         if (BrowserCookies.IsChecked == true) kinds.Add(BrowserDataKind.Cookies);
         if (BrowserHistory.IsChecked == true) kinds.Add(BrowserDataKind.History);
@@ -146,7 +150,7 @@ public partial class MainWindow
 
     private async void BrowserCleanClick(object sender, RoutedEventArgs e)
     {
-        if (_busy || _browserScan is null) return;
+        if (_busy || !CheckCurrentPolicy() || _browserScan is null) return;
         BrowserReviewGrid.CommitEdit(DataGridEditingUnit.Cell, true);
         BrowserReviewGrid.CommitEdit(DataGridEditingUnit.Row, true);
         var selected = _browserCandidates.Where(c => c.Selected).Select(c => c.Candidate).ToArray();
@@ -168,7 +172,7 @@ public partial class MainWindow
             // Consume the UI plan even if a lower-level failure interrupts cleaning.
             _browserScan = null;
             BrowserSummary.Text = "Cleaning reviewed browser databases…";
-            var result = await Task.Run(() => _browserEngine.Clean(scan, selected.Select(c => c.Id).ToArray(), exclusions, token));
+            var result = await Task.Run(() => PortableSettingsStore.WithReviewedPolicy(_dataFolder, _policyRevision, () => _browserEngine.Clean(scan, selected.Select(c => c.Id).ToArray(), exclusions, token)));
             _browserResult = result;
             _browserCandidates = [];
             BrowserReviewGrid.ItemsSource = null;

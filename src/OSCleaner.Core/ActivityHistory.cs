@@ -33,7 +33,7 @@ public sealed class ActivityHistory(string directory)
     private void Write(ActivityRecord record)
     {
         if (!Guid.TryParseExact(record.Id, "N", out _)) throw new ArgumentException("Invalid activity identity.");
-        Directory.CreateDirectory(_directory);
+        PathSafety.EnsureSafeDirectory(_directory);
         AssertSafe();
         var path = Path.Combine(_directory, record.Id + ".json");
         var staging = path + "." + Guid.NewGuid().ToString("N") + ".tmp";

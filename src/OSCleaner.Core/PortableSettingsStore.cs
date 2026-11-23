@@ -31,40 +31,70 @@ public static class PortableSettingsStore
 
     public static PortableSettings Save(string directory, Func<PortableSettings?, PortableSettings> update)
     {
+        using var lease = Acquire(directory);
+        return Write(directory, update(Read(directory)), preservePrevious: false);
+    }
+
+    public static PortableSettings ReplaceReviewed(string directory, PortableSettings replacement)
+    {
+        using var lease = Acquire(directory);
+        return Write(directory, replacement, preservePrevious: true);
+    }
+
+    public static T WithReviewedPolicy<T>(string directory, string? revision, Func<T> action)
+    {
+        using var lease = Acquire(directory);
+        RequireRevision(Read(directory), revision);
+        return action();
+    }
+
+    public static void RequireRevision(PortableSettings? current, string? revision)
+    {
+        if (current?.Serialize() != revision)
+            throw new InvalidOperationException("Portable settings changed. Refresh the settings and review again.");
+    }
+
+    private static IDisposable Acquire(string directory)
+    {
         directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
         var identity = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(directory.ToUpperInvariant())));
-        var acquired = CrossProcessMutex.TryAcquire(@"Local\ForgeSweeper.Settings." + identity, out var lease);
-        using (lease)
+        if (CrossProcessMutex.TryAcquire(@"Local\ForgeSweeper.Settings." + identity, out var lease)) return lease!;
+        lease?.Dispose();
+        throw new IOException("Another ForgeSweeper window is using the cleanup settings. Try again.");
+    }
+
+    private static PortableSettings Write(string directory, PortableSettings settings, bool preservePrevious)
+    {
+        var json = settings.Serialize();
+        var validated = PortableSettings.Parse(json);
+        var path = Path.Combine(directory, FileName);
+        var staging = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        PathSafety.EnsureSafeDirectory(directory);
+        if (PathSafety.HasReparseAncestor(directory))
+            throw new IOException("Settings cannot be saved through a linked directory.");
+        var created = false;
+        try
         {
-            if (!acquired) throw new IOException("Another ForgeSweeper window is saving settings. Try again.");
-            var settings = update(Read(directory));
-            var json = settings.Serialize();
-            var validated = PortableSettings.Parse(json);
-            var path = Path.Combine(directory, FileName);
-            var staging = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            Directory.CreateDirectory(directory);
-            if (PathSafety.HasReparseAncestor(directory))
-                throw new IOException("Settings cannot be saved through a linked directory.");
-            var created = false;
-            try
+            using (var stream = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                using (var stream = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                {
-                    created = true;
-                    stream.Write(Encoding.UTF8.GetBytes(json));
-                    stream.Flush(flushToDisk: true);
-                }
-                if (PathSafety.HasReparseAncestor(staging))
-                    throw new IOException("The settings staging path changed.");
-                File.Move(staging, path, overwrite: true);
-                created = false;
-                return validated;
+                created = true;
+                stream.Write(Encoding.UTF8.GetBytes(json));
+                stream.Flush(flushToDisk: true);
             }
-            finally
-            {
-                if (created && File.Exists(staging) && !PathSafety.HasReparseAncestor(staging))
-                    File.Delete(staging);
-            }
+            if (PathSafety.HasReparseAncestor(staging))
+                throw new IOException("The settings staging path changed.");
+            if (File.Exists(path) && PathSafety.HasReparseAncestor(path))
+                throw new IOException("The existing settings file is linked.");
+            if (preservePrevious && File.Exists(path))
+                File.Replace(staging, path, path + "." + Guid.NewGuid().ToString("N") + ".bak");
+            else File.Move(staging, path, overwrite: true);
+            created = false;
+            return validated;
+        }
+        finally
+        {
+            if (created && File.Exists(staging) && !PathSafety.HasReparseAncestor(staging))
+                File.Delete(staging);
         }
     }
 }

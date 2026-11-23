@@ -109,6 +109,22 @@ public static class PathSafety
         catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException) { return false; }
     }
 
+    public static void EnsureSafeDirectory(string path)
+    {
+        path = Path.GetFullPath(path);
+        var parent = Path.GetDirectoryName(path);
+        if (parent is not null) EnsureSafeDirectory(parent);
+        FileAttributes attributes;
+        try { attributes = File.GetAttributes(path); }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            Directory.CreateDirectory(path);
+            attributes = File.GetAttributes(path);
+        }
+        if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory)
+            throw new IOException("A portable directory is linked or is not a directory: " + path);
+    }
+
     public static bool HasReparseAncestor(string path)
     {
         var current = Normalize(path);
