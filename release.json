@@ -1,19 +1,29 @@
 {
-  "version": "0.12.0",
-  "releasedUtc": "2026-11-19T04:01:55.2781817Z",
+  "version": "0.12.1",
+  "releasedUtc": "2026-11-23T17:13:17.6640041Z",
   "signed": false,
   "signatureStatus": "NotSigned",
   "publisher": "",
   "files": [
     {
-      "name": "ForgeSweeper-0.12.0-win-x64.zip",
-      "size": 67760604,
-      "sha256": "36547DFF2E6980D0B8637ECE7947CEA1708E15EBA8D1337E92B0CEBFA0D6C94B"
+      "name": "LICENSE.txt",
+      "size": 1138,
+      "sha256": "D5A51C8D76FD26672A0A89B8052E1C653B922DF8F04A3870906E1F84E5768630"
     },
     {
-      "name": "ForgeSweeper-0.12.0.exe",
-      "size": 73464273,
-      "sha256": "5C35903B62257F7CD144F578749A5DFB4F201583ABF0E914BF16188FCA212B6D"
+      "name": "THIRD-PARTY-NOTICES.txt",
+      "size": 1117,
+      "sha256": "2350549806240C4D825A64C63C78B9F668EFCD8D03840730EBAE8ED0E414DDBD"
+    },
+    {
+      "name": "ForgeSweeper-0.12.1-win-x64.zip",
+      "size": 68055390,
+      "sha256": "E8EE9D40DAF1A89332D2EA4F8AEE9CE01BF187D93B9CCDCF8A6E78F33313FF06"
+    },
+    {
+      "name": "ForgeSweeper-0.12.1.exe",
+      "size": 73764048,
+      "sha256": "589B24D9B76EBC55237BC6AC581A395612196F49E5359FAF159A3B6B7D27629F"
     },
     {
       "name": "Unblock-Portable.ps1",
@@ -22,13 +32,13 @@
     },
     {
       "name": "README.txt",
-      "size": 971,
-      "sha256": "4A7B2A55D380AE2119CE41C61DA4097DF6F4F7ED785296B3700565F86C1E2228"
+      "size": 1004,
+      "sha256": "71E27E109CE18EEB4214D206F5391720CBB31D9CAC8AA6B754D39EC2A88CAC5D"
     },
     {
       "name": "privacy.html",
       "size": 2658,
-      "sha256": "01E76D8244FE2C5FC079893048C160A8D0B59527D67401C03BB5E2EBAA0A6C5E"
+      "sha256": "E61E67771A185F157E3C2ACB753CA7A2190E0F8B0D44FA88ACE785DA4E2E51D9"
     }
   ]
 }

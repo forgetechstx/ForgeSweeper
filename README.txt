@@ -1,17 +1,17 @@
-ForgeSweeper 0.12.0 - Windows x64 portable build
+ForgeSweeper 0.12.1 - Windows x64 portable build
 
 Recommended download:
-  ForgeSweeper-0.12.0-win-x64.zip
+  ForgeSweeper-0.12.1-win-x64.zip
   Contains ForgeSweeper.exe, Microsoft.Management.Deployment.winmd, README.txt,
-  Unblock-Portable.ps1 and SHA256SUMS.txt.
+  Unblock-Portable.ps1, LICENSE, THIRD-PARTY-NOTICES.md and SHA256SUMS.txt.
 
 Single executable:
-  ForgeSweeper-0.12.0.exe
+  ForgeSweeper-0.12.1.exe
   ForgeSweeper restores the small WinGet metadata file beside itself.
 
 Verify:
-  Get-FileHash .\ForgeSweeper-0.12.0-win-x64.zip -Algorithm SHA256
-  36547DFF2E6980D0B8637ECE7947CEA1708E15EBA8D1337E92B0CEBFA0D6C94B
+  Get-FileHash .\ForgeSweeper-0.12.1-win-x64.zip -Algorithm SHA256
+  E8EE9D40DAF1A89332D2EA4F8AEE9CE01BF187D93B9CCDCF8A6E78F33313FF06
 
 If Windows shows "Windows protected your PC" or an "Open File - Security
 Warning", the file carries the Mark of the Web. Either:

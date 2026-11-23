@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ForgeSweeper by forgetechstx - portable Windows cleaner 0.12.0</title>
-<meta name="description" content="ForgeSweeper 0.12.0 is a portable, review-first Windows cleaner for temporary files, caches, browser privacy data and system maintenance. Download the Windows x64 build, verify its SHA-256, and review manual changes before applying them.">
-<meta property="og:title" content="ForgeSweeper 0.12.0 - portable Windows cleaner">
+<title>ForgeSweeper by forgetechstx - portable Windows cleaner 0.12.1</title>
+<meta name="description" content="ForgeSweeper 0.12.1 is a portable, review-first Windows cleaner for temporary files, caches, browser privacy data and system maintenance. Download the Windows x64 build, verify its SHA-256, and review manual changes before applying them.">
+<meta property="og:title" content="ForgeSweeper 0.12.1 - portable Windows cleaner">
 <meta property="og:description" content="A portable, review-first Windows cleaner. Download, verify the SHA-256, and review manual changes before applying them.">
 <style>
 :root{color-scheme:light dark;--ink:#172b2a;--muted:#5f736e;--accent:#087f65;--line:#dbe5df;--card:#fff;--bg:#f4f7f3}
@@ -26,23 +26,23 @@ footer{color:var(--muted);font-size:.9rem;margin-top:42px;border-top:1px solid v
 </head>
 <body>
 <main>
-<h1>ForgeSweeper 0.12.0</h1>
+<h1>ForgeSweeper 0.12.1</h1>
 <p>By Forge Technologies / <a href="https://github.com/forgetechstx">forgetechstx</a> · <a href="https://github.com/forgetechstx/ForgeSweeper">Public source</a></p>
 <p class="lede">A portable Windows cleaner for temp files, caches, browser privacy data, Recycle Bin contents, Windows diagnostics, drivers and app updates. No installer, account, service or telemetry.</p>
 
 <div class="card">
-<p>Released 2026-11-19 &middot; Windows 10 2004+ / Windows 11, x64 &middot; 64.6 MiB</p>
-<p><a class="button" href="https://forgetechstx.github.io/ForgeSweeper/ForgeSweeper-0.12.0-win-x64.zip">Download for Windows x64 (.zip)</a>
-<a class="button secondary" href="https://forgetechstx.github.io/ForgeSweeper/ForgeSweeper-0.12.0.exe">Single executable</a></p>
+<p>Released 2026-11-23 &middot; Windows 10 2004+ / Windows 11, x64 &middot; 64.9 MiB</p>
+<p><a class="button" href="https://forgetechstx.github.io/ForgeSweeper/ForgeSweeper-0.12.1-win-x64.zip">Download for Windows x64 (.zip)</a>
+<a class="button secondary" download="ForgeSweeper.exe" href="https://forgetechstx.github.io/ForgeSweeper/ForgeSweeper-0.12.1.exe">Single executable</a></p>
 <p><a href="https://forgetechstx.github.io/ForgeSweeper/SHA256SUMS.txt">SHA-256 checksums</a> &middot; <a href="https://forgetechstx.github.io/ForgeSweeper/Unblock-Portable.ps1">Unblock helper</a> &middot; <a href="https://forgetechstx.github.io/ForgeSweeper/privacy.html">Privacy policy</a></p>
 <p class="small">Signing status: no SignPath Foundation approval or signature has been obtained for this release. See the code signing policy below.</p>
 </div>
 
 <h2>Verify your download</h2>
 <p>Compare the SHA-256 of the file you received with this value:</p>
-<pre>36547DFF2E6980D0B8637ECE7947CEA1708E15EBA8D1337E92B0CEBFA0D6C94B  ForgeSweeper-0.12.0-win-x64.zip</pre>
+<pre>E8EE9D40DAF1A89332D2EA4F8AEE9CE01BF187D93B9CCDCF8A6E78F33313FF06  ForgeSweeper-0.12.1-win-x64.zip</pre>
 <p>In PowerShell:</p>
-<pre>Get-FileHash .\ForgeSweeper-0.12.0-win-x64.zip -Algorithm SHA256</pre>
+<pre>Get-FileHash .\ForgeSweeper-0.12.1-win-x64.zip -Algorithm SHA256</pre>
 
 <h2>If Windows shows a SmartScreen warning</h2>
 <p class="warn"><strong>This build is not signed with a trusted certificate.</strong> Windows SmartScreen may show a warning until the publisher establishes reputation. Follow the steps below, or review the source and release information before deciding whether to run it.</p>
@@ -56,10 +56,12 @@ footer{color:var(--muted);font-size:.9rem;margin-top:42px;border-top:1px solid v
 <h2>What you get</h2>
 <p>Maintenance Overview brings cleanup, local drive space, software and driver check results, and Windows restart indicators together in one read-only view.</p>
 <ul>
-<li><code>ForgeSweeper-0.12.0-win-x64.zip</code> &mdash; portable build with the executable, WinGet metadata, checksums and unblock helper.</li>
-<li><code>ForgeSweeper-0.12.0.exe</code> &mdash; the single executable; it restores the small WinGet metadata file beside itself when needed.</li>
+<li><code>ForgeSweeper-0.12.1-win-x64.zip</code> &mdash; portable build with the executable, WinGet metadata, checksums and unblock helper.</li>
+<li><code>ForgeSweeper-0.12.1.exe</code> &mdash; save as <code>ForgeSweeper.exe</code> for administrator workspaces and self-tests. It restores the small WinGet metadata file beside itself when needed.</li>
 </ul>
 <p>Preferences, reports and driver recovery exports live in a <code>Data</code> folder beside the executable. Keep that folder with the app to retain them.</p>
+
+<p><a href="LICENSE.txt">Project license</a> &middot; <a href="THIRD-PARTY-NOTICES.txt">Third-party notices</a></p>
 
 <h2>Requirements and notes</h2>
 <ul>
@@ -70,7 +72,7 @@ footer{color:var(--muted);font-size:.9rem;margin-top:42px;border-top:1px solid v
 </ul>
 
 <footer>
-<p>ForgeSweeper 0.12.0 &middot; <a href="https://forgetechstx.github.io/ForgeSweeper/SHA256SUMS.txt">SHA256SUMS.txt</a> &middot; <a href="https://forgetechstx.github.io/ForgeSweeper/privacy.html">Privacy policy</a> &middot; Verify release notes and checksums before running any download from a mirror.</p>
+<p>ForgeSweeper 0.12.1 &middot; <a href="https://forgetechstx.github.io/ForgeSweeper/SHA256SUMS.txt">SHA256SUMS.txt</a> &middot; <a href="https://forgetechstx.github.io/ForgeSweeper/privacy.html">Privacy policy</a> &middot; Verify release notes and checksums before running any download from a mirror.</p>
 <h2 id="code-signing-policy">Code signing policy</h2>
 <p>Maintainer: <a href="https://github.com/forgetechstx">forgetechstx</a> (Forge Technologies). Author, reviewer and release-signing approver: forgetechstx. Releases require manual approval.</p>
 <p>A free SignPath Foundation application has been submitted. Approval and signing are pending; this page does not claim an existing signing sponsorship.</p>
