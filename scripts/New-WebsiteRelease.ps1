@@ -7,6 +7,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'PortableRelease.ps1')
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 [xml]$project = Get-Content -LiteralPath (Join-Path $projectRoot 'src\OSCleaner.App\OSCleaner.App.csproj')
@@ -53,6 +54,12 @@ Copy-Item -LiteralPath (Join-Path $projectRoot 'LICENSE') -Destination (Join-Pat
 Copy-Item -LiteralPath (Join-Path $projectRoot 'THIRD-PARTY-NOTICES.md') -Destination (Join-Path $site 'THIRD-PARTY-NOTICES.txt')
 $zipHash = Get-Hash (Join-Path $site $zipName)
 $exeHash = Get-Hash (Join-Path $site $exeName)
+$publishDirectory = Join-Path $projectRoot 'artifacts\publish\win-x64'
+Assert-PortableBuild $releaseRoot $publishDirectory $version | Out-Null
+$expectedZipHash = Get-Content -LiteralPath (Join-Path $publishDirectory 'release-archive.sha256')
+if ($zipHash -ne $expectedZipHash -or $exeHash -ne (Get-Hash $executable)) {
+    throw 'Website downloads differ from the verified portable release.'
+}
 $signature = Get-AuthenticodeSignature -FilePath $executable
 $signed = $signature.Status -eq 'Valid'
 $publisher = if ($signed) { $signature.SignerCertificate.Subject } else { '' }

@@ -26,9 +26,14 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _cancellation;
     private bool _busy, _batchSelection, _monitorBusy, _dialogOpen;
     private long _sessionBytes, _selectedBytes;
-    private int _selectedCount;
+    private int _selectedCount, _hiddenSelected;
+    private string _reviewFilter = "";
+    private bool HasReviewablePlan => _scan is not null && _files.Count > 0;
+    private DateTime _observedSettingsWriteUtc;
+    private long _lastFullPolicyCheck;
     private string? _policyRevision;
-    private bool _policyUnreadable;
+    private bool _policyUnreadable, _canResetDamagedPolicy;
+    private DateTime _promptSnoozedUntilUtc;
     private Preferences _preferences = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private DateTime _nextMonitor = DateTime.Now.AddMinutes(15);
@@ -107,10 +112,18 @@ public partial class MainWindow : Window
         _categories.Where(c => defaultsOnly ? c.Target.SelectedByDefault : c.Selected).Select(c => c.Target).ToArray(),
         _preferences.ExcludedPaths, _preferences.MinimumAgeHours);
 
-    private async void ScanClick(object sender, RoutedEventArgs e)
+    private async void ScanClick(object sender, RoutedEventArgs e) => await ScanForReview(false);
+
+    private async Task ScanForReview(bool thresholdReview)
     {
         if (_busy) return;
         if (!CheckCurrentPolicy()) return;
+        if (thresholdReview)
+        {
+            if (HasReviewablePlan || _preferences.CleanupPromptMiB == 0) return;
+            foreach (var row in _categories) row.Selected = row.Target.SelectedByDefault;
+        }
+        CleanupPrompt.Visibility = Visibility.Collapsed;
         var options = CreateOptions();
         if (options.Targets.Count == 0) { StatusText.Text = "Select at least one cleanup category first."; return; }
         InvalidateScan();
@@ -118,13 +131,7 @@ public partial class MainWindow : Window
         {
             ScanHeadline.Text = "Looking for a little breathing room…";
             var result = await Task.Run(() => _engine.Scan(options, Progress(), token), token);
-            _scan = result; _scanOptions = options; _lastCleanup = null;
-            _files = result.Files.Select(f => new FileRow(f)).ToList();
-            CountSelectedFiles();
-            foreach (var row in _files) row.PropertyChanged += FileSelectionChanged;
-            FilesGrid.ItemsSource = _files;
-            FilterFiles(null!, null!);
-            UpdateCategoryTotals();
+            LoadReviewRows(result, options);
             ScanHeadline.Text = result.Files.Count == 0 ? "All clear in the selected categories." : $"Found {FormatBytes(result.TotalBytes)} of breathing room.";
             ScanDescription.Text = "Review the files below, then choose what to clean. File identity, size and timestamps are checked again.";
             LastScanText.Text = $"Last scan {DateTime.Now:t} · {result.Files.Count:N0} files · {result.Notices.Count:N0} notes";
@@ -135,8 +142,23 @@ public partial class MainWindow : Window
             UpdateSelection();
             SetActivityResult(result.Notices.Count == 0 ? "Completed" : "Completed with notes", $"{result.Files.Count:N0} eligible files; {FormatBytes(result.TotalBytes)}; {result.Notices.Count:N0} notes. No files changed.");
             StatusText.Text = "Scan complete. No files have been changed.";
-        });
+        }, nameof(ScanClick), thresholdReview ? "Cleanup threshold review" : "Manual");
+        if (thresholdReview && HasReviewablePlan) ReviewClick(this, new RoutedEventArgs());
         if (_scan is null) ScanHeadline.Text = "Ready for another scan.";
+    }
+
+    private void LoadReviewRows(ScanResult result, ScanOptions options)
+    {
+        _scan = result;
+        _scanOptions = options;
+        _lastCleanup = null;
+        FileSearch.Clear();
+        _files = result.Files.Select(f => new FileRow(f)).ToList();
+        CountSelectedFiles();
+        foreach (var row in _files) row.PropertyChanged += FileSelectionChanged;
+        FilesGrid.ItemsSource = _files;
+        FilterFiles(null!, null!);
+        UpdateCategoryTotals();
     }
 
     private IProgress<ScanProgress> Progress() => new CallbackProgress<ScanProgress>(p =>
@@ -152,6 +174,11 @@ public partial class MainWindow : Window
         if (_busy || !CheckCurrentPolicy() || _scan is null || _scanOptions is null) return;
         FilesGrid.CommitEdit(DataGridEditingUnit.Cell, true);
         FilesGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        if (_files.Any(row => row.Selected && !MatchesReviewFilter(row)))
+        {
+            StatusText.Text = "Clear the path filter to review all selected files before cleaning.";
+            return;
+        }
         var selected = _files.Where(f => f.Selected).Select(f => f.File).ToArray();
         if (selected.Length == 0) return;
         var privacy = selected.Any(f => _categories.Any(c => c.Target.Id == f.TargetId && c.Target.Group.Contains("Privacy", StringComparison.OrdinalIgnoreCase)));
@@ -201,6 +228,7 @@ public partial class MainWindow : Window
     private void SetBusy(bool busy)
     {
         _busy = busy;
+        CleanupPrompt.IsEnabled = !busy;
         ScanButton.IsEnabled = !busy; CategoryList.IsEnabled = !busy; SettingsPage.IsEnabled = !busy; FilesGrid.IsEnabled = !busy;
         BusyProgress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         CancelButton.Visibility = busy && !_repairBusy && !_driverBusy && !_softwareBusy ? Visibility.Visible : Visibility.Collapsed;
@@ -230,13 +258,26 @@ public partial class MainWindow : Window
         finally { _dialogOpen = false; }
     }
     private void CategoriesClick(object sender, RoutedEventArgs e) { CategoryScroll.Visibility = Visibility.Visible; ReviewPanel.Visibility = Visibility.Collapsed; }
+    private void DiscardReviewClick(object sender, RoutedEventArgs e)
+    {
+        if (_busy || !HasReviewablePlan) return;
+        InvalidateScan();
+        CategoriesClick(sender, e);
+        StatusText.Text = "Cleanup plan discarded.";
+    }
     private void ReviewClick(object sender, RoutedEventArgs e) { CategoryScroll.Visibility = Visibility.Collapsed; ReviewPanel.Visibility = Visibility.Visible; }
     private void FilterFiles(object sender, TextChangedEventArgs e)
     {
+        _reviewFilter = FileSearch.Text.Trim();
         if (FilesGrid?.ItemsSource is null) return;
-        var text = FileSearch.Text.Trim();
-        CollectionViewSource.GetDefaultView(FilesGrid.ItemsSource).Filter = item => item is FileRow row && (text.Length == 0 || row.File.FullPath.Contains(text, StringComparison.OrdinalIgnoreCase));
+        var view = CollectionViewSource.GetDefaultView(FilesGrid.ItemsSource);
+        view.Filter = _reviewFilter.Length == 0 ? null : item => item is FileRow row && MatchesReviewFilter(row);
+        _hiddenSelected = _reviewFilter.Length == 0 ? 0 : _files.Count(row => row.Selected && !MatchesReviewFilter(row));
+        UpdateSelection();
     }
+    private bool MatchesReviewFilter(FileRow row) =>
+        row.File.FullPath.Contains(_reviewFilter, StringComparison.OrdinalIgnoreCase);
+
     private void SelectVisible(object sender, RoutedEventArgs e) => SelectVisibleFiles(true);
     private void ClearVisible(object sender, RoutedEventArgs e) => SelectVisibleFiles(false);
     private void SelectVisibleFiles(bool selected)
@@ -250,6 +291,7 @@ public partial class MainWindow : Window
     {
         if (sender is not FileRow row || e.PropertyName != nameof(FileRow.Selected)) return;
         _selectedCount += row.Selected ? 1 : -1;
+        if (!MatchesReviewFilter(row)) _hiddenSelected += row.Selected ? 1 : -1;
         _selectedBytes += row.Selected ? row.File.SizeBytes : -row.File.SizeBytes;
         if (!_batchSelection) UpdateSelection();
     }
@@ -258,10 +300,12 @@ public partial class MainWindow : Window
     {
         _selectedCount = 0;
         _selectedBytes = 0;
+        _hiddenSelected = 0;
         foreach (var row in _files)
         {
             if (!row.Selected) continue;
             _selectedCount++;
+            if (!MatchesReviewFilter(row)) _hiddenSelected++;
             _selectedBytes += row.File.SizeBytes;
         }
     }
@@ -283,7 +327,10 @@ public partial class MainWindow : Window
         TotalSize.Text = _scan is null ? "—" : FormatBytes(bytes);
         FileCount.Text = _scan is null ? "Scan to create a fresh plan" : $"{count:N0} of {_files.Count:N0} files selected";
         SelectionText.Text = _scan is null ? $"Files newer than {_preferences.MinimumAgeHours} hours are protected." : $"{count:N0} selected · {FormatBytes(bytes)}";
-        CleanButton.IsEnabled = !_busy && _scan is not null && count > 0;
+        if (_scan is not null && _hiddenSelected > 0)
+            SelectionText.Text = $"{_hiddenSelected:N0} selected files hidden. Clear the filter to review.";
+        CleanButton.IsEnabled = !_busy && HasReviewablePlan && count > 0 && _hiddenSelected == 0;
+        DiscardReviewButton.IsEnabled = !_busy && HasReviewablePlan;
     }
     private void InvalidateScan()
     {
@@ -444,42 +491,49 @@ public partial class MainWindow : Window
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not open Windows tool"); }
     }
 
+    private PortableSettings? ReadEffectiveSettings(bool migrate)
+    {
+        var legacyPath = Path.Combine(_dataFolder, "preferences.json");
+        var stored = PortableSettingsStore.Read(_dataFolder);
+        var preferences = stored is null ? new Preferences() : ToPreferences(stored);
+        if (stored is null && File.Exists(legacyPath))
+        {
+            if (PathSafety.HasReparseAncestor(legacyPath)) throw new IOException("Legacy preferences cannot be linked.");
+            using var stream = new FileStream(legacyPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            if (stream.Length > PortableSettings.MaximumBytes) throw new InvalidDataException("Legacy preferences are too large.");
+            preferences = JsonSerializer.Deserialize<Preferences>(stream) ?? throw new InvalidDataException("Empty legacy preferences.");
+        }
+        if (preferences.MinimumAgeHours is not (24 or 168) || preferences.ExcludedPaths is null ||
+            !TimeOnly.TryParseExact(preferences.ScheduleTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+            throw new InvalidDataException("Invalid preferences");
+        foreach (var exclusion in preferences.ExcludedPaths) ValidateExclusion(exclusion, requireExists: false);
+        if (stored is not null || (!File.Exists(legacyPath) && !File.Exists(Path.Combine(_dataFolder, "cookie-keep-lists.json"))))
+            return stored;
+        var legacy = PortableSettings.Parse(ToPortableSettings(preferences, LoadLegacyCookieKeepLists()).Serialize());
+        return migrate ? PortableSettingsStore.Save(_dataFolder, current => current ?? legacy) : legacy;
+    }
+
     private void LoadPreferences()
     {
         try
         {
-            var path = Path.Combine(_dataFolder, "preferences.json");
-            var stored = PortableSettingsStore.Read(_dataFolder);
-            _preferences = new();
-            if (stored is not null) _preferences = ToPreferences(stored);
-            else if (File.Exists(path))
-            {
-                if (PathSafety.HasReparseAncestor(path)) throw new IOException("Legacy preferences cannot be linked.");
-                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-                if (stream.Length > PortableSettings.MaximumBytes) throw new InvalidDataException("Legacy preferences are too large.");
-                _preferences = JsonSerializer.Deserialize<Preferences>(stream) ?? throw new InvalidDataException("Empty legacy preferences.");
-            }
-            if (_preferences.MinimumAgeHours is not (24 or 168) || _preferences.ExcludedPaths is null ||
-                !TimeOnly.TryParseExact(_preferences.ScheduleTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) throw new InvalidDataException("Invalid preferences");
-            foreach (var exclusion in _preferences.ExcludedPaths) ValidateExclusion(exclusion, requireExists: false);
-            if (stored is null && (File.Exists(path) || File.Exists(Path.Combine(_dataFolder, "cookie-keep-lists.json"))))
-            {
-                stored = PortableSettingsStore.Save(_dataFolder, current =>
-                    current ?? ToPortableSettings(_preferences, LoadLegacyCookieKeepLists()));
-                _preferences = ToPreferences(stored);
-            }
+            var stored = ReadEffectiveSettings(migrate: true);
+            _preferences = stored is null ? new() : ToPreferences(stored);
             _policyRevision = stored?.Serialize();
             _policyUnreadable = false;
+            _canResetDamagedPolicy = false;
         }
-        catch
+        catch (Exception ex)
         {
             _preferences = new();
             _policyUnreadable = true;
+            _canResetDamagedPolicy = ex is InvalidDataException or JsonException or ArgumentException;
             StatusText.Text = "Cleaning is paused. Import a settings backup or reset settings to restore your cleanup policy.";
         }
-        ResetSettingsButton.Visibility = _policyUnreadable ? Visibility.Visible : Visibility.Collapsed;
+        ResetSettingsButton.Visibility = _canResetDamagedPolicy ? Visibility.Visible : Visibility.Collapsed;
         AgeSelect.SelectedIndex = _preferences.MinimumAgeHours == 168 ? 1 : 0;
         ExclusionsBox.Text = string.Join(Environment.NewLine, _preferences.ExcludedPaths);
+        ApplyPromptSetting();
         MonitorEnabled.IsChecked = _preferences.MonitorEnabled;
         ScheduleEnabled.IsChecked = _preferences.ScheduleEnabled;
         ScheduleTime.Text = _preferences.ScheduleTime;
@@ -518,6 +572,7 @@ public partial class MainWindow : Window
         var preferences = new Preferences
         {
             MinimumAgeHours = int.Parse(((ComboBoxItem)AgeSelect.SelectedItem).Tag.ToString()!, CultureInfo.InvariantCulture),
+            CleanupPromptMiB = int.Parse((string)PromptThreshold.SelectedValue, CultureInfo.InvariantCulture),
             ExcludedPaths = exclusions, MonitorEnabled = MonitorEnabled.IsChecked == true,
             ScheduleEnabled = ScheduleEnabled.IsChecked == true, ScheduleTime = time.ToString("HH:mm", CultureInfo.InvariantCulture), AutoClean = autoClean
         };
@@ -530,11 +585,90 @@ public partial class MainWindow : Window
                 return ToPortableSettings(preferences, current?.CookieKeepLists ?? LoadLegacyCookieKeepLists());
             });
             _policyRevision = saved.Serialize();
-            _preferences = preferences; InvalidateScan(); InvalidateBrowserScan(); UpdateSchedule(); _nextMonitor = DateTime.Now.AddMinutes(15);
+            _preferences = preferences; ApplyPromptSetting(); InvalidateScan(); InvalidateBrowserScan(); UpdateSchedule(); _nextMonitor = DateTime.Now.AddMinutes(15);
             StatusText.Text = "Preferences saved beside the app. Scan again to apply the new rules.";
         }
         catch (Exception ex) { MessageBox.Show(this, "Preferences were not saved: " + ex.Message, "Portable folder is not writable"); }
     }
+    private void ApplyPromptSetting()
+    {
+        PromptThreshold.SelectedValue = _preferences.CleanupPromptMiB.ToString(CultureInfo.InvariantCulture);
+        CleanupPrompt.Visibility = Visibility.Collapsed;
+    }
+
+    private void ShowCleanupPrompt(ScanResult scan, long eligibleBytes, int thresholdMiB, DateTime nowUtc)
+    {
+        if (HasReviewablePlan || thresholdMiB <= 0 || eligibleBytes < thresholdMiB * 1024L * 1024 || nowUtc < _promptSnoozedUntilUtc)
+        {
+            CleanupPrompt.Visibility = Visibility.Collapsed;
+            return;
+        }
+        CleanupPromptText.Text = $"{FormatBytes(eligibleBytes)} of eligible caches found. Review a fresh scan?";
+        var details = scan.Files.GroupBy(file => file.Category)
+            .Select(group => (Category: group.Key, Count: group.Count(), Bytes: group.Sum(file => file.SizeBytes)))
+            .OrderByDescending(group => group.Bytes)
+            .Select(group => $"{group.Category} · {group.Count:N0} files · {FormatBytes(group.Bytes)}");
+        CleanupPromptDetails.Text = string.Join(Environment.NewLine, details.Concat(
+            scan.Notices.Select(note => $"{note.Category} · {note.Message}")));
+        CleanupPromptWhen.Text = $"Scan details · {scan.CompletedUtc.ToLocalTime():g}";
+        CleanupPrompt.Visibility = Visibility.Visible;
+    }
+
+    internal bool VerifyCleanupPrompt()
+    {
+        const long threshold = 1024L * 1024 * 1024;
+        var now = DateTime.UtcNow;
+        var candidate = new FileCandidate("cache", "Test cache", @"C:\fixture\cache", @"C:\fixture", threshold, now, now);
+        var sample = new ScanResult([candidate], [new ScanNotice("Test cache", "Skipped a fixture location.")], now, now);
+        ShowCleanupPrompt(sample, threshold, 0, now);
+        if (CleanupPrompt.Visibility != Visibility.Collapsed) return false;
+        ShowCleanupPrompt(sample, threshold - 1, 1024, now);
+        if (CleanupPrompt.Visibility != Visibility.Collapsed) return false;
+        ShowCleanupPrompt(sample, threshold, 1024, now);
+        if (CleanupPrompt.Visibility != Visibility.Visible || CleanButton.IsEnabled) return false;
+        SnoozeThresholdClick(this, new RoutedEventArgs());
+        ShowCleanupPrompt(sample, threshold, 1024, now.AddMinutes(59));
+        if (CleanupPrompt.Visibility != Visibility.Collapsed) return false;
+        ShowCleanupPrompt(sample, threshold, 1024, now.AddMinutes(61));
+        return CleanupPrompt.Visibility == Visibility.Visible && _scan is null && !CleanButton.IsEnabled
+            && CleanupPromptDetails.Text.Contains("Test cache") && CleanupPromptDetails.Text.Contains("Skipped a fixture location.");
+    }
+
+    internal bool VerifyCleanupReview()
+    {
+        // Exercise the same grid, selection logic and reminder guards as a fresh manual scan.
+        var now = DateTime.UtcNow;
+        var item = new FileCandidate("cache", "Cache", @"C:\fixture\a.tmp", @"C:\fixture", 256L * 1024 * 1024, now, now);
+        var populated = new ScanResult([item], [], now, now);
+        var options = CreateOptions(defaultsOnly: true);
+        _promptSnoozedUntilUtc = default;
+        FileSearch.Text = "a previous path";
+        LoadReviewRows(populated, options);
+        if (FileSearch.Text != "" || FilesGrid.Items.Count != 1 || !CleanButton.IsEnabled) return false;
+        FileSearch.Text = "unrelated";
+        if (_hiddenSelected != 1 || FilesGrid.Items.Count != 0 || CleanButton.IsEnabled) return false;
+        FileSearch.Clear();
+        if (_hiddenSelected != 0 || !CleanButton.IsEnabled) return false;
+        DiscardReviewClick(this, new RoutedEventArgs());
+        if (HasReviewablePlan || CleanButton.IsEnabled) return false;
+        LoadReviewRows(new ScanResult([], [], now, now), options);
+        ShowCleanupPrompt(populated, item.SizeBytes, 256, now);
+        return !HasReviewablePlan && CleanupPrompt.Visibility == Visibility.Visible && !CleanButton.IsEnabled;
+    }
+
+    private void SnoozeThresholdClick(object sender, RoutedEventArgs e)
+    {
+        _promptSnoozedUntilUtc = DateTime.UtcNow.AddHours(1);
+        CleanupPrompt.Visibility = Visibility.Collapsed;
+    }
+
+    private async void ReviewThresholdClick(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _dialogOpen || CleanupPrompt.Visibility != Visibility.Visible) return;
+        Navigate(CleanNav, e);
+        await ScanForReview(true);
+    }
+
     private void UpdateSchedule()
     {
         _nextSchedule = DateTime.MaxValue;
@@ -550,13 +684,21 @@ public partial class MainWindow : Window
         if (_dialogOpen || _softwareWorkspace || _softwareBusy) return;
         if (MonitorPage.Visibility == Visibility.Visible) await RefreshMonitor();
         if (_busy || _dialogOpen) return;
-        if (_policyUnreadable || !CheckCurrentPolicy()) return;
         var now = DateTime.Now;
         var scheduled = _preferences.ScheduleEnabled && now >= _nextSchedule;
-        var monitoring = _preferences.MonitorEnabled && now >= _nextMonitor;
-        if (!scheduled && !monitoring) return;
+        var monitoring = (_preferences.MonitorEnabled || _preferences.CleanupPromptMiB > 0) && now >= _nextMonitor;
+        // The metadata hint keeps idle windows in sync without parsing a settings file every tick.
+        // Scheduled work and every destructive entry point still check the full policy.
+        DateTime settingsWriteUtc;
+        try { settingsWriteUtc = File.GetLastWriteTimeUtc(Path.Combine(_dataFolder, PortableSettingsStore.FileName)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { settingsWriteUtc = DateTime.MinValue; }
+        var fullCheckDue = Stopwatch.GetElapsedTime(_lastFullPolicyCheck) >= TimeSpan.FromMinutes(1);
+        if (!scheduled && !monitoring && !fullCheckDue && settingsWriteUtc == _observedSettingsWriteUtc) return;
+        _observedSettingsWriteUtc = settingsWriteUtc;
+        _lastFullPolicyCheck = Stopwatch.GetTimestamp();
+        if (!CheckCurrentPolicy() || (!scheduled && !monitoring)) return;
         var autoClean = scheduled && _preferences.AutoClean;
-        if (autoClean && _scan is not null)
+        if (autoClean && HasReviewablePlan)
         {
             // Never let an unattended cleanup delete files while the user is editing a
             // reviewed plan. Defer to the next scheduled occurrence instead.
@@ -572,7 +714,22 @@ public partial class MainWindow : Window
         {
             if (autoClean) EnsureReportsWritable();
             var result = await Task.Run(() => _engine.Scan(options, Progress(), token), token);
-            if (!autoClean) { SetActivityResult(result.Notices.Count > 0 ? "Completed with notes" : "Completed", $"{result.Files.Count:N0} eligible files; {FormatBytes(result.TotalBytes)}; {result.Notices.Count:N0} notes. Scan only."); StatusText.Text = $"{(scheduled ? "Scheduled scan" : "Monitor")}: {FormatBytes(result.TotalBytes)} eligible in default cache categories. Open Cleaner and scan to review."; ScheduleStatus.Text = $"Last check {DateTime.Now:t}: {FormatBytes(result.TotalBytes)} found. Next job: {(_nextSchedule == DateTime.MaxValue ? "none" : _nextSchedule.ToString("g"))}"; return; }
+            if (!autoClean)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!CheckCurrentPolicy())
+                {
+                    SetActivityResult("Refresh required", "Cleanup settings changed during the scan.");
+                    return;
+                }
+                var totalBytes = result.TotalBytes;
+                ShowCleanupPrompt(result, totalBytes, _preferences.CleanupPromptMiB, DateTime.UtcNow);
+                SetActivityResult(result.Notices.Count > 0 ? "Completed with notes" : "Completed", $"{result.Files.Count:N0} eligible files; {FormatBytes(totalBytes)}; {result.Notices.Count:N0} notes. Scan only.");
+                StatusText.Text = $"{(scheduled ? "Scheduled scan" : "Monitor")}: {FormatBytes(totalBytes)} eligible in default cache categories. Open Cleaner and scan to review.";
+                ScheduleStatus.Text = $"Last check {DateTime.Now:t}: {FormatBytes(totalBytes)} found. Next job: {(_nextSchedule == DateTime.MaxValue ? "none" : _nextSchedule.ToString("g"))}";
+                return;
+            }
+            CleanupPrompt.Visibility = Visibility.Collapsed;
             // Invalidate a manual plan before any background deletion.
             InvalidateScan();
             _lastCleanup = await Task.Run(() => PortableSettingsStore.WithReviewedPolicy(_dataFolder, _policyRevision, () => _engine.Clean(result, result.Files.Select(f => f.FullPath).ToArray(), options, Progress(), token)));
@@ -606,6 +763,7 @@ public sealed class Preferences
     public int MinimumAgeHours { get; set; } = 24;
     public string[] ExcludedPaths { get; set; } = [];
     public bool MonitorEnabled { get; set; }
+    public int CleanupPromptMiB { get; set; }
     public bool ScheduleEnabled { get; set; }
     public string ScheduleTime { get; set; } = "18:00";
     public bool AutoClean { get; set; }

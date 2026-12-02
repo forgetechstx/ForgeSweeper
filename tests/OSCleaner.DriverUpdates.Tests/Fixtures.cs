@@ -31,6 +31,7 @@ internal sealed class FakeDriverBackend(FixtureClock clock) : IDriverUpdateBacke
     public Action? OnDownload { get; set; }
     public Action? OnExport { get; set; }
     public Action? OnVerify { get; set; }
+    public Action? DuringFinalValidation { get; set; }
     public Action? OnInstall { get; set; }
     public Action? OnRollback { get; set; }
     public Exception? ExportException { get; set; }
@@ -84,8 +85,10 @@ internal sealed class FakeDriverBackend(FixtureClock clock) : IDriverUpdateBacke
             [new("fixture.inf", 10, new string('A', 64)), new("fixture.cat", 20, new string('B', 64))], clock.UtcNow);
     }
     public bool VerifyBackup(DriverBackup backup) { Call("Verify"); OnVerify?.Invoke(); return BackupValid; }
-    public DriverActionResult Rollback(DriverDevice expected, nint parentWindow)
+    public DriverActionResult Rollback(DriverDevice expected, nint parentWindow, Action authorizeStart)
     {
+        DuringFinalValidation?.Invoke();
+        authorizeStart();
         Call("Rollback"); RolledBackDevice = expected; RollbackWindow = parentWindow; OnRollback?.Invoke();
         if (ApplyRollbackChange && RollbackResult.Status == DriverActionStatus.Succeeded)
             Devices = [Devices[0] with { Version = "0.5.0.0", InfName = "oem41.inf", DriverDate = "2023-01-01" }];
@@ -98,8 +101,10 @@ internal sealed class FakeDriverBackend(FixtureClock clock) : IDriverUpdateBacke
         {
             backend.Call("Download"); backend.AcceptedLicense = acceptLicense; backend.OnDownload?.Invoke(); return backend.DownloadResult;
         }
-        public DriverActionResult Install()
+        public DriverActionResult Install(Action authorizeStart)
         {
+            backend.DuringFinalValidation?.Invoke();
+            authorizeStart();
             backend.Call("Install"); backend.OnInstall?.Invoke();
             if (backend.InstallException is not null) throw backend.InstallException;
             if (backend.ApplyInstallChange && backend.InstallResult.Status == DriverActionStatus.Succeeded)
@@ -136,13 +141,15 @@ internal sealed class DriverFixture
 
 internal sealed class BackupFixture : IDisposable
 {
+    public const string OriginalName = "fixturecamera.inf";
+    private const string InfText = "Synthetic driver package fixture; never installed.";
     private readonly string _parent = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "DriverBackupFixtures"));
     public string DirectoryPath { get; }
     public BackupFixture(bool includeInf = true)
     {
         DirectoryPath = Path.Combine(_parent, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(DirectoryPath);
-        if (includeInf) File.WriteAllText(Path.Combine(DirectoryPath, "oem42.inf"), "Synthetic driver package fixture; never installed.");
+        if (includeInf) File.WriteAllText(Path.Combine(DirectoryPath, OriginalName), InfText);
         File.WriteAllText(Path.Combine(DirectoryPath, "fixture.cat"), "Synthetic catalog bytes; never installed.");
         Directory.CreateDirectory(Path.Combine(DirectoryPath, "nested"));
         File.WriteAllText(Path.Combine(DirectoryPath, "nested", "fixture.sys"), "Synthetic binary bytes; never installed.");
@@ -151,7 +158,8 @@ internal sealed class BackupFixture : IDisposable
     {
         var method = typeof(DriverBackupStore).GetMethod("CaptureExport", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
             ?? throw new InvalidOperationException("Backup capture fixture boundary missing");
-        try { return (DriverBackup)method.Invoke(null, [DirectoryPath, "oem42.inf"])!; }
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(InfText)));
+        try { return (DriverBackup)method.Invoke(null, [DirectoryPath, "oem42.inf", new DriverInfIdentity(OriginalName, hash)])!; }
         catch (System.Reflection.TargetInvocationException error) when (error.InnerException is not null)
         { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error.InnerException).Throw(); throw; }
     }

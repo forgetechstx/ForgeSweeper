@@ -1008,6 +1008,30 @@ await Test("cancel after rollback export stops before native rollback", async ()
     Check(!fixture.Backend.Calls.Contains("Rollback"), "Cancelled preparation called native rollback");
 });
 
+foreach (var operation in new[] { "install", "rollback" })
+foreach (var change in new[] { "cancel", "expire", "clock rewind" })
+{
+    await Test($"{operation} rechecks {change} immediately before the native call", async () =>
+    {
+        var fixture = new DriverFixture();
+        using var stop = new CancellationTokenSource();
+        // Exercise a final backward jump that still lands after the review was created.
+        if (change == "clock rewind") fixture.Backend.OnExport = () => fixture.Clock.Advance(TimeSpan.FromMinutes(2));
+        fixture.Backend.DuringFinalValidation = () =>
+        {
+            if (change == "cancel") stop.Cancel();
+            else fixture.Clock.Advance(change == "expire" ? TimeSpan.FromMinutes(15) : TimeSpan.FromSeconds(-1));
+        };
+        var result = operation == "install"
+            ? (await fixture.Engine.InstallAsync(await fixture.InstallPlan(), cancellationToken: stop.Token)).Result
+            : (await fixture.Engine.RollbackAsync(await fixture.RollbackPlan(), cancellationToken: stop.Token)).Result;
+        Check(result.Status == (change == "cancel" ? DriverActionStatus.Cancelled : DriverActionStatus.Failed),
+            "Final authorization rejection was reported as an attempted change.");
+        Check(!fixture.Backend.Calls.Contains("Install") && !fixture.Backend.Calls.Contains("Rollback"),
+            "A native change was entered after authorization lapsed.");
+    });
+}
+
 await Test("Windows Update numeric outcomes require operation and package success", () =>
 {
     var method = typeof(WindowsDriverUpdates).GetMethod("AssessCodes", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
@@ -1031,12 +1055,32 @@ await Test("Windows Update numeric outcomes require operation and package succes
 await Test("generated backup tree is hashed and verifies without native export", () =>
 {
     using var fixture = new BackupFixture(); var backup = fixture.Capture();
-    Check(backup.InfName == "oem42.inf" && backup.Files.Count == 3, "Backup manifest lost the intended package or files");
+    Check(backup.InfName == "oem42.inf" && backup.OriginalInf?.Name == BackupFixture.OriginalName && backup.Files.Count == 3,
+        "Backup manifest lost the published alias or the original vendor filename");
     Check(backup.Files.All(f => f.Length > 0 && f.Sha256.Length == 64), "Backup lacks hashes or file lengths");
     Check(DriverBackupStore.Verify(backup), "Untouched generated package did not verify");
     Check(File.Exists(Path.Combine(fixture.DirectoryPath, "OSCleaner-driver-backup.json")), "Recovery manifest was not written");
     return Task.CompletedTask;
 });
+
+foreach (var mismatch in new[] { "wrong basename", "substituted bytes", "duplicate basename" })
+{
+    await Test("capture refuses exported INF with " + mismatch, () =>
+    {
+        using var fixture = new BackupFixture();
+        var original = Path.Combine(fixture.DirectoryPath, BackupFixture.OriginalName);
+        if (mismatch == "wrong basename") File.Move(original, Path.Combine(fixture.DirectoryPath, "oem42.inf"));
+        else if (mismatch == "substituted bytes") File.WriteAllText(original, "Wrong package bytes");
+        else File.Copy(original, Path.Combine(fixture.DirectoryPath, "nested", BackupFixture.OriginalName));
+        try { fixture.Capture(); }
+        catch (IOException)
+        {
+            Check(!File.Exists(Path.Combine(fixture.DirectoryPath, "OSCleaner-driver-backup.json")), "A rejected package produced a manifest");
+            return Task.CompletedTask;
+        }
+        throw new InvalidOperationException("The wrong recovery INF was accepted.");
+    });
+}
 
 foreach (var change in new[] { "same-size data", "missing file", "extra file", "manifest" })
 {
@@ -1120,7 +1164,7 @@ await Test("backup capture refuses junctions and leaves the target untouched", (
 await Test("backup capture rejects files held open for writing", () =>
 {
     using var fixture = new BackupFixture();
-    using var writer = new FileStream(Path.Combine(fixture.DirectoryPath, "oem42.inf"), FileMode.Open, FileAccess.Write, FileShare.Read);
+    using var writer = new FileStream(Path.Combine(fixture.DirectoryPath, BackupFixture.OriginalName), FileMode.Open, FileAccess.Write, FileShare.Read);
     try { fixture.Capture(); }
     catch (Exception error) when (error is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
     { checks++; return Task.CompletedTask; }

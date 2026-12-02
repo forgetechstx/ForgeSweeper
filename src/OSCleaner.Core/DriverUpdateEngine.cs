@@ -138,11 +138,14 @@ public sealed class DriverUpdateEngine
             AssertReady(); AssertCurrent(authorization.Offer, authorization.Device);
             if (!DriverUpdatePolicy.SameOffer(authorization.Offer, package.Offer)) throw new InvalidOperationException("The reviewed update changed during preparation.");
             cancellationToken.ThrowIfCancellationRequested();
-            if (_utcNow() - authorization.CreatedUtc > ReviewLifetime)
-                throw new InvalidOperationException("The installation review expired while the package was being prepared. No installation was started; check for updates and review again.");
+            var validatedAt = AssertFresh(authorization.CreatedUtc, started);
             Report(progress, "Installing the single reviewed package. Windows will be allowed to finish; devices may temporarily disconnect.");
-            installEntered = true;
-            result = package.Install(); // Never cancel or kill an active Windows install.
+            result = package.Install(() =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                AssertFresh(authorization.CreatedUtc, validatedAt);
+                installEntered = true;
+            }); // Never cancel or kill an active Windows install.
             after = FindCurrent(authorization.Device.InstanceId);
             if (result.Status == DriverActionStatus.Succeeded && result.HResult < 0)
                 result = result with { Status = DriverActionStatus.Failed, Detail = "Windows reported a failing HRESULT. " + result.Detail };
@@ -213,11 +216,14 @@ public sealed class DriverUpdateEngine
                 backup.Files.Count == 0 || !_backend.VerifyBackup(backup)) throw new InvalidOperationException("The current-driver recovery export could not be verified.");
             cancellationToken.ThrowIfCancellationRequested();
             AssertReady(); AssertCurrentDevice(authorization.Device);
-            if (_utcNow() - authorization.CreatedUtc > ReviewLifetime)
-                throw new InvalidOperationException("The rollback review expired while the recovery export was being prepared. No rollback was started; refresh devices and review again.");
+            var validatedAt = AssertFresh(authorization.CreatedUtc, started);
             Report(progress, "Waiting for Windows' rollback confirmation. Windows selects its retained previous driver, if one exists.");
-            rollbackEntered = true;
-            result = _backend.Rollback(authorization.Device, parentWindow);
+            result = _backend.Rollback(authorization.Device, parentWindow, () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                AssertFresh(authorization.CreatedUtc, validatedAt);
+                rollbackEntered = true;
+            });
             after = FindCurrent(authorization.Device.InstanceId);
             if (result.Status == DriverActionStatus.Succeeded && result.HResult < 0)
                 result = result with { Status = DriverActionStatus.Failed, Detail = "Windows reported a failing HRESULT. " + result.Detail };
@@ -288,10 +294,13 @@ public sealed class DriverUpdateEngine
         catch { return null; }
     }
 
-    private void AssertFresh(DateTime timestamp)
+    private DateTime AssertFresh(DateTime timestamp, DateTime? lastCheck = null)
     {
-        var age = _utcNow() - timestamp;
-        if (age < TimeSpan.Zero || age > ReviewLifetime) throw new InvalidOperationException("This driver review is over 15 minutes old or the clock changed. Check again.");
+        var now = _utcNow();
+        var age = now - timestamp;
+        if (age < TimeSpan.Zero || age >= ReviewLifetime || now < lastCheck)
+            throw new InvalidOperationException("This driver review expired or the clock changed. Check again.");
+        return now;
     }
 
     private static void Report(IProgress<DriverProgress>? progress, string message) { try { progress?.Report(new(message)); } catch { } }

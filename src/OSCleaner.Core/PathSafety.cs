@@ -155,7 +155,7 @@ public static class PathSafety
         return Normalize(buffer.ToString());
     }
 
-    internal static IReadOnlyList<string> BuildExclusions(IReadOnlyList<string> userExclusions)
+    internal static ExclusionSet BuildExclusions(IReadOnlyList<string> userExclusions)
     {
         var result = userExclusions.Select(Normalize).ToList();
         // A portable copy launched from a network share cannot normalize its own
@@ -165,10 +165,23 @@ public static class PathSafety
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (!string.IsNullOrEmpty(local) && TryNormalize(Path.Combine(local, ".net"), out var localExtraction))
             result.Add(localExtraction);
-        return result.Distinct(Comparer).ToArray();
+        return new ExclusionSet(result);
     }
 
-    internal static bool IsExcluded(string path, IReadOnlyList<string> exclusions) => exclusions.Any(e => IsWithin(path, e));
+    internal sealed class ExclusionSet(IEnumerable<string> normalizedPaths)
+    {
+        private readonly (string Path, string Prefix)[] _paths = normalizedPaths.Distinct(Comparer)
+            .Select(path => (path, Path.EndsInDirectorySeparator(path) ? path : path + Path.DirectorySeparatorChar)).ToArray();
+
+        internal bool Contains(string path)
+        {
+            var normalized = Normalize(path);
+            foreach (var entry in _paths)
+                if (Comparer.Equals(normalized, entry.Path) || normalized.StartsWith(entry.Prefix, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+    }
 
     private static string NormalizeIfPossible(string path) => TryNormalize(path, out var normalized) ? normalized : "";
 

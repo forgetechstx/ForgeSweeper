@@ -28,9 +28,9 @@ public static class CookieKeepList
             // Exact IPv6 host cookies can be preserved deliberately.
             if (!IPAddress.TryParse(value, out var address) || address.AddressFamily != AddressFamily.InterNetworkV6)
                 throw new ArgumentException("Enter a valid IPv6 address or site domain.");
-            return value.ToLowerInvariant();
+            return address.ToString();
         }
-        if (IPAddress.TryParse(value, out _)) return value;
+        if (IPAddress.TryParse(value, out var ipv4)) return ipv4.ToString();
         value = new IdnMapping().GetAscii(value).ToLowerInvariant();
         if (value.Length > 253 || value.Split('.').Any(label =>
                 label.Length is 0 or > 63 || label.StartsWith('-') || label.EndsWith('-')))
@@ -61,10 +61,10 @@ public static class CookieKeepList
         if (host.Length is 0 or > 253) return null;
         if (host.Contains(':'))
         {
-            if (!IPAddress.TryParse(host, out _)) return null;
-            return host.ToLowerInvariant();
+            if (!IPAddress.TryParse(host, out var address) || address.AddressFamily != AddressFamily.InterNetworkV6) return null;
+            return address.ToString();
         }
-        if (IPAddress.TryParse(host, out _)) return host;
+        if (IPAddress.TryParse(host, out var ipv4)) return ipv4.ToString();
         // Underscores are not legal DNS labels; keep such cookies rather than guess.
         if (host.Contains('_') || host.Any(c => !(char.IsLetterOrDigit(c) || c is '.' or '-'))) return null;
         try { return new IdnMapping().GetAscii(host).ToLowerInvariant(); }

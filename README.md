@@ -5,7 +5,7 @@ Repository: **[forgetechstx/ForgeSweeper](https://github.com/forgetechstx/ForgeS
 
 See the [code signing policy](CODE-SIGNING.md). The SignPath Foundation application was submitted. Approval and signing are pending.
 
-A portable Windows cleaner built with C# and WPF. Version **0.12.1** restricts default temporary-file cleaning to the standard user Temp folder and checks current portable settings before cleanup. It includes a read-only Maintenance Overview for cleanup, storage, updates, and restart status. It retains the previous security and correctness improvements: it verifies the running executable before a UAC elevation and warns on unsigned portable builds, refuses cleanup roots inside personal folders, defers scheduled cleaning while a review is open, stabilises cookie keep-list keys across profile moves, aligns report-export limits with what cleanup writes, publishes releases without the maintainer's Data folder, and moves blocking Windows Update Agent work off the UI thread. It also tightens driver/software/repair evidence, process-pause policy, activity ordering, and test/version reporting. Reviewed Recycle Bin cleaning, portable activity history and exportable activity reports, per-profile browser cookie keep lists, WinGet activation, cleanup, Windows diagnostics and repair, browser privacy cleaning, manual process pausing, monitoring, and inspection tools remain available. The product goal is a broad CCleaner Professional-style toolkit; the current release does **not** have full feature parity.
+A portable Windows cleaner built with C# and WPF. Version **0.13.1** adds category details to optional cleanup reminders and blocks cleanup when a path filter hides selected files. ForgeSweeper restricts default temporary-file cleaning to the standard user Temp folder and checks current portable settings before cleanup. It includes a read-only Maintenance Overview for cleanup, storage, updates, and restart status. It retains the previous security and correctness improvements: it verifies the running executable before a UAC elevation and warns on unsigned portable builds, refuses cleanup roots inside personal folders, defers scheduled cleaning while a review is open, stabilises cookie keep-list keys across profile moves, aligns report-export limits with what cleanup writes, publishes releases without the maintainer's Data folder, and moves blocking Windows Update Agent work off the UI thread. It also tightens driver/software/repair evidence, process-pause policy, activity ordering, and test/version reporting. Reviewed Recycle Bin cleaning, portable activity history and exportable activity reports, per-profile browser cookie keep lists, WinGet activation, cleanup, Windows diagnostics and repair, browser privacy cleaning, manual process pausing, monitoring, and inspection tools remain available. The product goal is a broad CCleaner Professional-style toolkit; the current release does **not** have full feature parity.
 
 ## Run without installing
 
@@ -38,7 +38,7 @@ Driver inventory and online update checks are available in the normal app. Insta
 
 ## Current features
 
-| Area | v0.12.1 behavior | Status |
+| Area | v0.13.1 behavior | Status |
 | --- | --- | --- |
 | Maintenance overview | Active cleanup scan, local drive space, software and driver check summaries, and restart indicators in one read-only view | Implemented |
 | Windows cleanup | Current-user temp files, Windows temp files, and DirectX shader caches | Implemented |
@@ -173,6 +173,8 @@ Validation uses a fake software backend, generated metadata fixtures, and an aut
 
 ## Monitoring and schedules
 
+In **Preferences**, choose a cache review threshold of **256 MiB**, **1 GiB**, or **5 GiB** and save. The threshold defaults to **Off**. Enabling it uses the 15-minute scan while the app is open. One in-app reminder offers **Review files** for a fresh scan of default caches using current exclusions and age limits, or **Snooze 1 hour** for this session. The prompt itself never authorizes cleanup.
+
 Monitoring and daily scheduling are off by default and can be enabled in **Preferences**. Monitoring runs a scan every 15 minutes. Daily jobs use the configured local time and either show a scan summary or clean default cache categories. Scheduled cleanup respects exclusions and the age limit and always excludes privacy categories. Scheduled scans and monitoring show a size summary; run a manual scan in Cleaner to review individual files.
 
 The app must remain open. Closing ForgeSweeper stops these jobs; this release does not install a Windows task or service. Jobs run when the app is available and a busy operation can delay them. Reopening the app schedules the next future daily run; it does not replay jobs missed while closed. In-app monitoring is not browser-close detection or a system-wide background optimizer. The focused repair, driver and software workspaces never start this timer or schedule maintenance; an already-open normal copy retains its own preferences and schedule.
@@ -208,7 +210,7 @@ Ordinary deletion is not secure erasure. A future erasure module must distinguis
 
 ## Build and test
 
-Use Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) to develop or build. From the repository root in PowerShell:
+Use Windows and a serviced [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) to develop or build. Portable release builds require .NET and Windows Desktop runtime packs 10.0.15 or later in the 10.0 series. From the repository root in PowerShell:
 
 ```powershell
 .\scripts\test.ps1

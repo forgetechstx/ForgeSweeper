@@ -349,7 +349,7 @@ public static class WindowsDriverUpdates
             }
         }
 
-        public DriverActionResult Install()
+        public DriverActionResult Install(Action authorizeStart)
         {
             CheckThread();
             if (!_downloadSucceeded || _installAttempted)
@@ -376,6 +376,7 @@ public static class WindowsDriverUpdates
                 if (Bool(Get(installer, "RebootRequiredBeforeInstallation"), "pending restart"))
                     return new(DriverActionStatus.NotAvailable, 0, true, "Windows Update requires a restart before installation. Restart Windows yourself, then scan again.");
                 EnsureSource(Offer.SourceIdentity);
+                authorizeStart();
                 started = true;
                 // Synchronous on this MTA worker. Never terminate Windows Update mid-install.
                 var result = owned.Add(Call(installer, "Install"));

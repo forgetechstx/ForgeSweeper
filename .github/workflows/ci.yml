@@ -50,6 +50,10 @@ jobs:
         shell: pwsh
         run: .\scripts\package.ps1
 
+      - name: Test release safeguards
+        shell: pwsh
+        run: .\tests\PortableRelease.Tests.ps1
+
       - name: Generate SBOM
         shell: pwsh
         run: .\scripts\New-Sbom.ps1

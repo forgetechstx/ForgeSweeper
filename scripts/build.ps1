@@ -8,6 +8,7 @@ param(
     [switch]$AllowUntrustedSignature
 )
 
+. (Join-Path $PSScriptRoot 'PortableRelease.ps1')
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -55,24 +56,18 @@ foreach ($required in @($stagedExecutable, $stagedMetadata)) {
     }
 }
 
-# The WinMD beside the executable must be the one that was embedded as a resource.
-$packageMetadata = Get-ChildItem -Path (Join-Path $env:USERPROFILE '.nuget\packages\microsoft.windowspackagemanager.cominterop') -Recurse -Filter 'Microsoft.Management.Deployment.winmd' -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -match '\\lib\\uap10\.0\\' } |
-    Sort-Object FullName -Descending | Select-Object -First 1
-if ($packageMetadata) {
-    $stagedHash = (Get-FileHash -LiteralPath $stagedMetadata -Algorithm SHA256).Hash
-    $packageHash = (Get-FileHash -LiteralPath $packageMetadata.FullName -Algorithm SHA256).Hash
-    if ($stagedHash -ne $packageHash) {
-        throw "The published WinGet metadata does not match the pinned package (staged $stagedHash, package $packageHash)."
-    }
-}
-else {
-    Write-Warning 'The pinned WinGet metadata package was not found in the NuGet cache; the published file was not hash-checked.'
-}
+[xml]$project = Get-Content -LiteralPath $projectPath
+$version = [string]$project.Project.PropertyGroup.Version
 
-New-Item -ItemType Directory -Path $releasePath -Force | Out-Null
-Copy-Item -LiteralPath $stagedExecutable -Destination (Join-Path $releasePath 'ForgeSweeper.exe') -Force
-Copy-Item -LiteralPath $stagedMetadata -Destination (Join-Path $releasePath 'Microsoft.Management.Deployment.winmd') -Force
+# Query the same restored package property used by the WinMD Content and EmbeddedResource items.
+$windowsProject = Join-Path $projectRoot 'src\OSCleaner.Windows\OSCleaner.Windows.csproj'
+$packageRoot = & dotnet msbuild $windowsProject "-p:Configuration=$Configuration" -p:PublishSingleFile=true -getProperty:PkgMicrosoft_WindowsPackageManager_ComInterop
+if ($LASTEXITCODE -ne 0 -or !$packageRoot) { throw 'Unable to resolve the published WinGet metadata package.' }
+$packageMetadata = Join-Path $packageRoot 'lib\uap10.0\Microsoft.Management.Deployment.winmd'
+$metadataHash = (Get-FileHash -LiteralPath $packageMetadata).Hash
+if ((Get-FileHash -LiteralPath $stagedMetadata).Hash -ne $metadataHash) {
+    throw 'The published WinGet metadata differs from the exact restored package.'
+}
 
 $certificate = $null
 if ($SigningPfxPath) {
@@ -98,7 +93,7 @@ if ($certificate -and -not $certificate.HasPrivateKey) {
     throw 'The selected signing certificate does not include a private key.'
 }
 if ($certificate) {
-    $signArguments = @{ FilePath = (Join-Path $releasePath 'ForgeSweeper.exe'); Certificate = $certificate }
+    $signArguments = @{ FilePath = $stagedExecutable; Certificate = $certificate }
     if (-not $AllowUntrustedSignature) {
         # Timestamping needs network access; a local development test can omit it.
         $signArguments.TimestampServer = 'http://timestamp.digicert.com'
@@ -109,16 +104,25 @@ if ($certificate) {
     if (-not $trusted -and -not $untrustedButPresent) {
         throw "Signing produced status $($signature.Status): $($signature.StatusMessage)"
     }
-    $verification = Get-AuthenticodeSignature -FilePath (Join-Path $releasePath 'ForgeSweeper.exe')
+    $verification = Get-AuthenticodeSignature -FilePath $stagedExecutable
     Write-Host "Signature: $($verification.Status) ($($certificate.Subject))"
 }
 else {
     Write-Warning 'The portable executable is unsigned. Set OSCLEANER_SIGN_CERT_SHA1 (or OSCLEANER_SIGN_PFX_PATH) to sign release builds; the app warns before elevating an unsigned copy.'
 }
 
+$checksum = Get-FileHash -LiteralPath $stagedExecutable
+$receipt = [ordered]@{
+    executable = $checksum.Hash
+    inventory = (Get-FileHash -LiteralPath (Join-Path $stagingPath 'publish.deps.json')).Hash
+    metadata = $metadataHash
+}
+$receipt | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $stagingPath 'publish-receipt.json') -Encoding ascii
+Assert-PortableBuild $stagingPath $stagingPath $version | Out-Null
+New-Item -ItemType Directory -Path $releasePath -Force | Out-Null
+Copy-Item -LiteralPath $stagedExecutable -Destination (Join-Path $releasePath 'ForgeSweeper.exe') -Force
+Copy-Item -LiteralPath $stagedMetadata -Destination (Join-Path $releasePath 'Microsoft.Management.Deployment.winmd') -Force
 $executable = Get-Item -LiteralPath (Join-Path $releasePath 'ForgeSweeper.exe')
-$checksum = Get-FileHash -LiteralPath $executable.FullName -Algorithm SHA256
-$checksum.Hash | Set-Content -LiteralPath (Join-Path $stagingPath 'release-exe.sha256') -Encoding ascii
 if (Test-Path -LiteralPath (Join-Path $releasePath 'Data')) {
     Write-Warning 'dist\win-x64 contains a live Data folder from local use. Do not distribute this folder; use scripts\package.ps1 to create the release archive.'
 }

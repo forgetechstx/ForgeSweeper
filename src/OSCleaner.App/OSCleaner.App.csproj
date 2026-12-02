@@ -5,7 +5,7 @@
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
     <AssemblyName>ForgeSweeper</AssemblyName>
-    <Version>0.12.1</Version>
+    <Version>0.13.1</Version>
     <Product>ForgeSweeper</Product>
     <Authors>forgetechstx</Authors>
     <Company>Forge Technologies</Company>

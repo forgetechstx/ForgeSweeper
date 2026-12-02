@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.1
+
+- Show a category breakdown for cleanup reminders. Fresh reviews clear the path filter, and hidden selections block deletion. Empty results allow future reminders and scheduled jobs.
+- Preserve recovered settings across open windows and match equivalent IPv6 addresses in browser cookie keep lists.
+- Exclude multiply linked files from eligible space. Prepare exclusion paths once per scan and reduce idle settings reads.
+- Verify driver recovery exports against the original driver-store INF, avoid an extra package hash pass, and recheck cancellation and review freshness at the final native install and rollback calls.
+- Require serviced runtime packs and verify the executable version, release hashes and resolved WinGet metadata before packaging. Verify a temporary ZIP before replacing a previous archive.
+
+## 0.13.0
+
+- Add optional in-app reminders when eligible default caches reach a selected size, with a fresh review scan and a one-hour snooze.
+
 ## 0.12.1
 
 - Restrict default user-temp scans to the standard user Temp directory.

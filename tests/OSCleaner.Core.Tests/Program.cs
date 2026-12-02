@@ -391,13 +391,16 @@ Test("hard-linked files are skipped without claiming deletion", fixture =>
     Directory.CreateDirectory(root);
     var file = FileAt(root, "linked.tmp");
     var link = Path.Combine(root, "other-link.tmp");
-    HardLink.Create(link, file);
     var options = Options(root);
-    var scan = engine.Scan(options);
-    Assert(scan.Files.Count == 2, "Hard-linked names were not both scanned.");
-    var result = engine.Clean(scan, [file, link], options);
+    var beforeLink = engine.Scan(options);
+    Assert(beforeLink.Files.Count == 1, "Expected a single-link candidate before creating the second name.");
+    HardLink.Create(link, file);
+    var linked = engine.Scan(options);
+    Assert(linked.Files.Count == 0 && linked.TotalBytes == 0, "Multi-link files contributed eligible bytes.");
+    Assert(linked.Notices.Any(n => n.Message.Contains("hard links")), "Missing hard-link scan note.");
+    var result = engine.Clean(beforeLink, [file], options);
     Assert(result.DeletedCount == 0 && File.Exists(file) && File.Exists(link), "A hard-linked name was reported deleted.");
-    Assert(result.Items.Count == 2 && result.Items.All(item => item.Status == "Skipped"), "Hard-link outcome was not reported as skipped.");
+    Assert(result.Items.Single().Status == "Skipped", "Action-time link check did not skip the newly linked file.");
 });
 
 Test("portable settings commit together and preserve the previous snapshot on failure", fixture =>
@@ -428,6 +431,23 @@ Test("portable settings commit together and preserve the previous snapshot on fa
     var saved = PortableSettingsStore.Read(fixture)!;
     Assert(saved.ScheduleEnabled && !saved.AutoClean && saved.CookieKeepLists["chrome:Default"].Single() == "keep.example",
         "Updating preferences lost the existing cookie policy.");
+});
+
+Test("portable threshold settings default off and round-trip independently of cleanup", fixture =>
+{
+    const string legacy = """{"FormatVersion":1,"MinimumAgeHours":24,"ExcludedPaths":[],"ScheduleTime":"18:00","CookieKeepLists":{}}""";
+    var original = PortableSettings.Parse(legacy);
+    Assert(original.CleanupPromptMiB == 0, "An older settings file enabled prompts.");
+    foreach (var threshold in new[] { 256, 1024, 5120, 0 })
+    {
+        PortableSettingsStore.Save(fixture, _ => original with { CleanupPromptMiB = threshold });
+        var saved = PortableSettingsStore.Read(fixture)!;
+        Assert(saved.CleanupPromptMiB == threshold && !saved.AutoClean && !saved.ScheduleEnabled &&
+            !saved.MonitorEnabled, "Threshold changed other jobs or failed to persist.");
+    }
+    try { PortableSettingsStore.Save(fixture, _ => original with { CleanupPromptMiB = -1 }); }
+    catch (InvalidDataException) { }
+    Assert(PortableSettingsStore.Read(fixture)!.CleanupPromptMiB == 0, "Invalid import replaced settings.");
 });
 
 Test("default user temp ignores ordinary folders in TEMP and TMP", fixture =>
@@ -465,7 +485,22 @@ Test("reviewed actions exclude concurrent policy edits and reject stale and corr
     File.WriteAllText(path, "broken");
     try { PortableSettingsStore.WithReviewedPolicy<bool>(fixture, null, () => throw new Exception("Corrupt policy allowed cleanup.")); }
     catch (InvalidDataException) { }
-    PortableSettingsStore.ReplaceReviewed(fixture, initial);
+    var damagedRevision = PortableSettingsStore.CaptureReplacementRevision(fixture);
+    PortableSettingsStore.ReplaceReviewed(fixture, initial, damagedRevision, () => PortableSettingsStore.Read(fixture));
+    try
+    {
+        var recoveredRevision = PortableSettingsStore.CaptureReplacementRevision(fixture);
+        PortableSettingsStore.ReplaceReviewed(fixture, initial with { ScheduleEnabled = false }, recoveredRevision,
+            () => PortableSettingsStore.Read(fixture));
+        throw new Exception("A recovered readable policy was reset.");
+    }
+    catch (InvalidOperationException) { }
+    try
+    {
+        PortableSettingsStore.ReplaceReviewed(fixture, initial with { ScheduleEnabled = false }, damagedRevision);
+        throw new Exception("An old reset replaced another window's recovered settings.");
+    }
+    catch (InvalidOperationException) { }
     Assert(File.ReadAllText(Directory.GetFiles(fixture, "*.bak").Single()) == "broken" &&
         PortableSettingsStore.Read(fixture)!.Serialize() == revision, "Reviewed recovery failed to preserve old settings.");
 });

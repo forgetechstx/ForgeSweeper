@@ -14,6 +14,8 @@ public sealed record PortableSettings(
     bool AutoClean,
     Dictionary<string, string[]> CookieKeepLists)
 {
+    public int CleanupPromptMiB { get; init; }
+
     public const int CurrentFormatVersion = 1;
     public const int MaximumBytes = 1024 * 1024;
 
@@ -27,6 +29,8 @@ public sealed record PortableSettings(
         if (value is null) throw new InvalidDataException("The settings file is empty.");
         if (value.FormatVersion != CurrentFormatVersion)
             throw new InvalidDataException("The settings file uses an unsupported format version: " + value.FormatVersion + ".");
+        if (value.CleanupPromptMiB is not (0 or 256 or 1024 or 5120))
+            throw new InvalidDataException("Unsupported cleanup prompt threshold.");
         if (value.MinimumAgeHours is not (24 or 168))
             throw new InvalidDataException("The file-age setting must be 24 or 168 hours.");
         if (!TimeOnly.TryParseExact(value.ScheduleTime ?? "", "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))

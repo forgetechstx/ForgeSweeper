@@ -39,7 +39,8 @@ public sealed class WindowsDriverBackend : IDriverUpdateBackend
     }
     public DriverBackup Export(DriverDevice expected, string backupRoot) => DriverBackupStore.Export(expected, backupRoot);
     public bool VerifyBackup(DriverBackup backup) => DriverBackupStore.Verify(backup);
-    public DriverActionResult Rollback(DriverDevice expected, nint parentWindow) => WindowsDriverDevices.Rollback(expected, parentWindow);
+    public DriverActionResult Rollback(DriverDevice expected, nint parentWindow, Action authorizeStart) =>
+        WindowsDriverDevices.Rollback(expected, parentWindow, authorizeStart);
 
     public IDisposable AcquireMaintenance()
     {

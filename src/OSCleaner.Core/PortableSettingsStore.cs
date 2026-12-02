@@ -35,9 +35,46 @@ public static class PortableSettingsStore
         return Write(directory, update(Read(directory)), preservePrevious: false);
     }
 
-    public static PortableSettings ReplaceReviewed(string directory, PortableSettings replacement)
+    // A replacement review also works with damaged JSON and pre-migration preferences.
+    public static string CaptureReplacementRevision(string directory)
+    {
+        if (Directory.Exists(directory) && PathSafety.HasReparseAncestor(directory))
+            throw new IOException("Settings cannot be recovered through a linked directory.");
+        string Fingerprint(string name)
+        {
+            var path = Path.Combine(directory, name);
+            try
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                if (PathSafety.HasReparseAncestor(path)) throw new IOException("Settings cannot be recovered through a linked file.");
+                // Oversized files are always invalid. Bound UI-thread I/O for the recovery prompt.
+                if (stream.Length > PortableSettings.MaximumBytes)
+                    return $"oversized:{stream.Length}:{File.GetLastWriteTimeUtc(path).Ticks}";
+                return Convert.ToHexString(SHA256.HashData(stream));
+            }
+            catch (FileNotFoundException) { return "missing"; }
+            catch (DirectoryNotFoundException) { return "missing"; }
+        }
+
+        var current = Fingerprint(FileName);
+        return current != "missing" ? current : "legacy:" + Fingerprint("preferences.json") + ":" + Fingerprint("cookie-keep-lists.json");
+    }
+
+    public static PortableSettings ReplaceReviewed(string directory, PortableSettings replacement, string expectedRevision,
+        Action? validateResetSource = null)
     {
         using var lease = Acquire(directory);
+        if (CaptureReplacementRevision(directory) != expectedRevision)
+            throw new InvalidOperationException("Settings changed after the review. Reload them before replacing anything.");
+        if (validateResetSource is not null)
+        {
+            try { validateResetSource(); }
+            catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException or ArgumentException)
+            {
+                return Write(directory, replacement, preservePrevious: true);
+            }
+            throw new InvalidOperationException("A readable settings policy is already available. Reload it before making changes.");
+        }
         return Write(directory, replacement, preservePrevious: true);
     }
 

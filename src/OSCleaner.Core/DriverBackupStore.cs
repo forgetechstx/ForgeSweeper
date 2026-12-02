@@ -33,6 +33,7 @@ public static class DriverBackupStore
         using var destinationLease = DirectoryLease.Acquire(destination, create: true, exclusiveFinal: true);
         var system = GetSystemDirectoryPath();
         using var systemLease = DirectoryLease.Acquire(system, create: false);
+        var originalInf = ResolveOriginalInf(device.InfName, system);
         var executable = Path.Combine(system, "pnputil.exe");
         if (!File.Exists(executable) || PathSafety.HasReparseAncestor(executable))
             throw new IOException("The trusted Windows PnPUtil executable is unavailable.");
@@ -58,9 +59,9 @@ public static class DriverBackupStore
             throw new IOException($"Windows could not export the installed driver package (exit code {process.ExitCode}). " +
                 WindowsSystemRepairHost.DecodeOutput(error.Length == 0 ? output : error, false, (int)GetOEMCP()).Trim());
         AssertCurrentDevice(device);
-        var backup = CaptureExport(destination, device.InfName);
-        if (!Verify(backup)) throw new IOException("The exported recovery package could not be verified. Driver installation must not continue.");
-        return backup;
+        // Capture establishes the snapshot. Both mutation paths independently verify it
+        // before they authorize Windows to start the requested operation.
+        return CaptureExport(destination, device.InfName, originalInf);
     }
 
     public static bool Verify(DriverBackup backup)
@@ -84,9 +85,7 @@ public static class DriverBackupStore
                 for (var parent = Path.GetDirectoryName(path); parent is not null && !PathSafety.Comparer.Equals(parent, directory); parent = Path.GetDirectoryName(parent))
                     allowedDirectories.Add(parent);
             }
-            if (!HasInf(backup.Files)) return false;
-            // Verify the package the review named, so a different INF cannot pass as recovery material.
-            if (!backup.Files.Any(file => string.Equals(Path.GetFileName(file.RelativePath), backup.InfName, StringComparison.OrdinalIgnoreCase))) return false;
+            if (!ContainsReviewedInf(backup.Files, backup.InfName, backup.OriginalInf)) return false;
             using var lease = DirectoryLease.Acquire(directory, create: false);
             var actual = CaptureFiles(directory, skipManifest: true, allowedDirectories);
             if (actual.Count != expected.Count) return false;
@@ -102,20 +101,19 @@ public static class DriverBackupStore
     }
 
     /// <summary>Fixture seam: hashes a generated package tree without invoking PnPUtil.</summary>
-    internal static DriverBackup CaptureExport(string directory, string infName)
+    internal static DriverBackup CaptureExport(string directory, string infName, DriverInfIdentity originalInf)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Driver recovery packages require Windows file guards.");
         ValidateInfName(infName);
         directory = NormalizeBackupDirectory(directory);
         using var lease = DirectoryLease.Acquire(directory, create: false);
         var files = CaptureFiles(directory, skipManifest: false, allowedDirectories: null);
-        if (files.Count == 0 || !HasInf(files)) throw new IOException("The exported package is empty or contains no nonempty INF file.");
-        // The recovery package must contain the exact reviewed OEM INF, not just any INF.
-        if (!files.Any(file => string.Equals(Path.GetFileName(file.RelativePath), infName, StringComparison.OrdinalIgnoreCase)))
-            throw new IOException("The exported package does not contain the reviewed " + infName + " file.");
+        ArgumentNullException.ThrowIfNull(originalInf);
+        if (!ContainsReviewedInf(files, infName, originalInf))
+            throw new IOException("The exported package does not match the original driver-store INF for " + infName + ".");
         if (files.Any(file => string.Equals(file.RelativePath, ManifestName, StringComparison.OrdinalIgnoreCase)))
             throw new IOException("The export already contains a recovery manifest.");
-        var backup = new DriverBackup(directory, infName, files, DateTime.UtcNow);
+        var backup = new DriverBackup(directory, infName, files, DateTime.UtcNow) { OriginalInf = originalInf };
         var bytes = ManifestBytes(backup);
         // CreateNew will not overwrite an existing file, reparse point, or link.
         using var manifest = new FileStream(Path.Combine(directory, ManifestName), FileMode.CreateNew, FileAccess.Write, FileShare.None);
@@ -179,8 +177,36 @@ public static class DriverBackupStore
         return bytes;
     }
 
-    private static bool HasInf(IEnumerable<DriverBackupFile> files) => files.Any(file =>
-        file.Length > 0 && string.Equals(Path.GetExtension(file.RelativePath), ".inf", StringComparison.OrdinalIgnoreCase));
+    private static bool ContainsReviewedInf(IEnumerable<DriverBackupFile> files, string publishedName, DriverInfIdentity? original)
+    {
+        var name = original?.Name ?? publishedName; // Old manifests recorded the published basename alone.
+        if (!string.Equals(Path.GetExtension(name), ".inf", StringComparison.OrdinalIgnoreCase)) return false;
+        var matches = files.Where(f => string.Equals(Path.GetFileName(f.RelativePath), name, StringComparison.OrdinalIgnoreCase)).ToArray();
+        return matches.Length == 1 && matches[0].Length > 0 &&
+            (original is null || string.Equals(matches[0].Sha256, original.Sha256, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static DriverInfIdentity ResolveOriginalInf(string publishedName, string systemDirectory)
+    {
+        ValidateInfName(publishedName);
+        var published = Path.Combine(Path.GetDirectoryName(systemDirectory)!, "INF", publishedName);
+        using var publishedDirectory = DirectoryLease.Acquire(Path.GetDirectoryName(published)!, create: false);
+        using var publishedFile = OpenReadChecked(published, systemInf: true);
+        var buffer = new StringBuilder(32768);
+        if (!SetupGetInfDriverStoreLocation(published, 0, 0, buffer, (uint)buffer.Capacity, out _))
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Windows could not resolve the reviewed INF to its driver package.");
+        var original = PathSafety.Normalize(buffer.ToString());
+        if (!PathSafety.IsWithin(original, Path.Combine(systemDirectory, "DriverStore", "FileRepository")) ||
+            !string.Equals(Path.GetExtension(original), ".inf", StringComparison.OrdinalIgnoreCase))
+            throw new IOException("The original INF could not be verified in the Windows driver store.");
+        using var storeDirectory = DirectoryLease.Acquire(Path.GetDirectoryName(original)!, create: false);
+        using var storeFile = OpenReadChecked(original, systemInf: true);
+        var digest = SHA256.HashData(storeFile);
+        if (publishedFile.Length == 0 || publishedFile.Length != storeFile.Length ||
+            !CryptographicOperations.FixedTimeEquals(digest, SHA256.HashData(publishedFile)))
+            throw new IOException("The published INF differs from the package resolved by Windows.");
+        return new(Path.GetFileName(original), Convert.ToHexString(digest));
+    }
 
     private static void ValidateInfName(string inf)
     {
@@ -254,22 +280,24 @@ public static class DriverBackupStore
         }
     }
 
-    private static FileStream OpenReadChecked(string path)
+    private static FileStream OpenReadChecked(string path, bool systemInf = false)
     {
         var handle = CreateFile(path, 0x80000000, 1, IntPtr.Zero, 3, 0x00200000, IntPtr.Zero); // GENERIC_READ, SHARE_READ, OPEN_REPARSE_POINT
         try
         {
             if (handle.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error(), "The recovery file could not be held for verification.");
-            AssertFile(handle, path);
+            AssertFile(handle, path, systemInf);
             return new FileStream(handle, FileAccess.Read);
         }
         catch { handle.Dispose(); throw; }
     }
 
-    private static void AssertFile(SafeFileHandle handle, string path)
+    private static void AssertFile(SafeFileHandle handle, string path, bool systemInf = false)
     {
         if (!GetFileInformationByHandle(handle, out var info)) throw new Win32Exception(Marshal.GetLastWin32Error());
-        if ((info.Attributes & ((uint)FileAttributes.Directory | (uint)FileAttributes.ReparsePoint)) != 0 || info.NumberOfLinks != 1)
+        // Windows can hard-link its own two INF copies. Exported recovery files
+        // still require a single link. All handles must resolve to the expected path.
+        if ((info.Attributes & ((uint)FileAttributes.Directory | (uint)FileAttributes.ReparsePoint)) != 0 || (!systemInf && info.NumberOfLinks != 1))
             throw new IOException("Recovery files must be regular files with exactly one link.");
         AssertFinalPath(handle, path);
     }
@@ -356,6 +384,10 @@ public static class DriverBackupStore
     [DllImport("kernel32.dll", EntryPoint = "GetSystemDirectoryW", CharSet = CharSet.Unicode, SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern uint GetSystemDirectory(StringBuilder path, uint length);
+    [DllImport("setupapi.dll", EntryPoint = "SetupGetInfDriverStoreLocationW", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetupGetInfDriverStoreLocation(string fileName, nint alternatePlatform, nint locale, StringBuilder buffer, uint size, out uint required);
     [DllImport("kernel32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern uint GetOEMCP();

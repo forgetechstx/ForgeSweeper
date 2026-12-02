@@ -18,7 +18,7 @@ public sealed class BrowserDatabaseGuard : IDisposable
     private const uint BackupSemantics = 0x02000000, OpenReparsePoint = 0x00200000;
     private readonly BrowserProfile _profile;
     private readonly BrowserDataKind _kind;
-    private readonly IReadOnlyList<string> _exclusions;
+    private readonly PathSafety.ExclusionSet _exclusions;
     private readonly List<SafeFileHandle> _directories = [];
     private SafeFileHandle? _database;
     private bool _disposed;
@@ -84,7 +84,7 @@ public sealed class BrowserDatabaseGuard : IDisposable
         AssertFinalPath(_database, DatabasePath);
         foreach (var path in new[] { DatabasePath, DatabasePath + "-wal", DatabasePath + "-shm", DatabasePath + "-journal" })
         {
-            if (PathSafety.IsExcluded(path, _exclusions))
+            if (_exclusions.Contains(path))
                 throw new InvalidOperationException("This browser database or one of its journal files is excluded.");
             if (PathSafety.Comparer.Equals(path, DatabasePath)) continue;
             try

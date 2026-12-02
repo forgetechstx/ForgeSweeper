@@ -38,6 +38,8 @@ internal static class SelfTest
             window = new MainWindow();
             var rendered = await window.VerifyMaintenanceOverviewAsync();
             Check("maintenance-overview", () => rendered);
+            Check("cleanup-threshold-prompt", window.VerifyCleanupPrompt);
+            Check("cleanup-review-selection", window.VerifyCleanupReview);
         }
         catch (Exception error)
         {

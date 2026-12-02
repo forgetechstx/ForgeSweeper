@@ -38,7 +38,7 @@ public sealed class CleanupEngine
                     continue;
                 }
                 var root = PathSafety.Normalize(rawRoot);
-                if (PathSafety.IsExcluded(root, exclusions)) continue;
+                if (exclusions.Contains(root)) continue;
                 if (!Directory.Exists(root)) continue;
                 try
                 {
@@ -58,7 +58,7 @@ public sealed class CleanupEngine
                             // A directory can disappear or become unreadable between being
                             // queued and visited. Skip only that directory, never the rest
                             // of the root's queued work.
-                            if (PathSafety.IsExcluded(directory, exclusions) || PathSafety.HasReparseAncestor(directory)) continue;
+                            if (exclusions.Contains(directory) || PathSafety.HasReparseAncestor(directory)) continue;
                             entries = EnumerateEntries(directory, target.Name, notices);
                         }
                         catch (Exception e) when (IsFilesystemFailure(e))
@@ -74,7 +74,7 @@ public sealed class CleanupEngine
                                 notices.Add(new("Scan limit", "Traversal entry limit reached. Review this partial batch before cleaning."));
                                 return CompleteScan(files, notices, started, options);
                             }
-                            if (PathSafety.IsExcluded(entry, exclusions)) continue;
+                            if (exclusions.Contains(entry)) continue;
                             try
                             {
                                 var attributes = File.GetAttributes(entry);
@@ -90,6 +90,11 @@ public sealed class CleanupEngine
                                 if (PathSafety.HasReparseAncestor(entry)) continue;
                                 var candidate = WindowsFileDeletion.CaptureCandidate(target.Id, target.Name, entry, root);
                                 cancellationToken.ThrowIfCancellationRequested();
+                                if (candidate is null)
+                                {
+                                    AddNotice(notices, target.Name, "Files with multiple hard links were excluded from eligible space.");
+                                    continue;
+                                }
                                 // The preliminary path metadata is just a fast age filter. A replacement
                                 // between that lookup and opening the file must pass the held-handle age check.
                                 if (candidate.LastWriteUtc > cutoff || candidate.CreationUtc > cutoff) continue;
@@ -212,13 +217,13 @@ public sealed class CleanupEngine
         return file.LastWriteUtc > cutoff || file.CreationUtc > cutoff;
     }
 
-    private static bool IsValidCandidate(FileCandidate candidate, CleanupTarget target, IReadOnlyList<string> exclusions)
+    private static bool IsValidCandidate(FileCandidate candidate, CleanupTarget target, PathSafety.ExclusionSet exclusions)
     {
         if (!PathSafety.IsValidCleanupRoot(candidate.RootPath) ||
             !target.Roots.Any(r => PathSafety.Comparer.Equals(PathSafety.Normalize(r), PathSafety.Normalize(candidate.RootPath))) ||
             !PathSafety.IsWithin(candidate.FullPath, candidate.RootPath) ||
             PathSafety.Comparer.Equals(PathSafety.Normalize(candidate.FullPath), PathSafety.Normalize(candidate.RootPath)) ||
-            PathSafety.IsExcluded(candidate.FullPath, exclusions) || !Matches(target, candidate.FullPath)) return false;
+            exclusions.Contains(candidate.FullPath) || !Matches(target, candidate.FullPath)) return false;
         if (!target.Recursive && !PathSafety.Comparer.Equals(Path.GetDirectoryName(PathSafety.Normalize(candidate.FullPath)), PathSafety.Normalize(candidate.RootPath))) return false;
         return !PathSafety.HasReparseAncestor(candidate.FullPath);
     }

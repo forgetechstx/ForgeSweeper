@@ -47,7 +47,7 @@ public static class WindowsDriverDevices
         return new(devices.AsReadOnly(), Array.AsReadOnly(ConsolidateNotices(notices)), complete, DateTime.UtcNow);
     }
 
-    public static DriverActionResult Rollback(DriverDevice expected, nint parentWindow)
+    public static DriverActionResult Rollback(DriverDevice expected, nint parentWindow, Action authorizeStart)
     {
         try
         {
@@ -70,6 +70,7 @@ public static class WindowsDriverDevices
 
             // Native confirmation is intentional. Supplying NeedReboot keeps restart
             // control with ForgeSweeper so the result can be saved before the user restarts.
+            authorizeStart();
             var succeeded = DiRollbackDriver(set, ref data, parentWindow, 0, out var reboot);
             if (succeeded)
                 return new(DriverActionStatus.Succeeded, 0, reboot,
@@ -80,7 +81,7 @@ public static class WindowsDriverDevices
                     ? "Windows has no rollback driver for this device. The exported package remains recovery material; it was not installed."
                     : "Windows did not complete the driver rollback: " + new Win32Exception(error).Message);
         }
-        catch (Exception error) { return new(DriverActionStatus.Failed, error.HResult, false, error.Message); }
+        catch (Exception error) when (error is not OperationCanceledException) { return new(DriverActionStatus.Failed, error.HResult, false, error.Message); }
     }
 
     internal static void AssertMutationEnvironment()

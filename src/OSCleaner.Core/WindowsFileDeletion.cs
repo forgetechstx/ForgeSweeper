@@ -10,7 +10,7 @@ internal static class WindowsFileDeletion
     private const uint ReadAttributes = 0x80, ReadData = 1, DeleteAccess = 0x10000, ShareRead = 1, ShareWrite = 2;
     private const uint OpenExisting = 3, BackupSemantics = 0x02000000, OpenReparsePoint = 0x00200000;
 
-    internal static FileCandidate CaptureCandidate(string targetId, string category, string fullPath, string rootPath)
+    internal static FileCandidate? CaptureCandidate(string targetId, string category, string fullPath, string rootPath)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Cleanup is supported on Windows only.");
         var path = PathSafety.Normalize(fullPath);
@@ -19,6 +19,7 @@ internal static class WindowsFileDeletion
         using var file = Open(path, ReadAttributes | ReadData, ShareRead, OpenReparsePoint);
         var info = ReadInfo(file);
         AssertRegularFile(info);
+        if (info.NumberOfLinks > 1) return null;
         AssertFinalPath(file, path);
         if (PathSafety.HasReparseAncestor(path))
             throw new IOException("A cleanup location contains a symbolic link or junction.");

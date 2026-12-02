@@ -24,7 +24,13 @@ public sealed record DriverRollbackPlan(string Id, DriverDevice Device, DateTime
 public enum DriverActionStatus { Succeeded, Failed, Partial, NotAvailable, Cancelled, NeedsReview }
 public sealed record DriverActionResult(DriverActionStatus Status, int HResult, bool RebootRequired, string Detail);
 public sealed record DriverBackupFile(string RelativePath, long Length, string Sha256);
-public sealed record DriverBackup(string DirectoryPath, string InfName, IReadOnlyList<DriverBackupFile> Files, DateTime CreatedUtc);
+public sealed record DriverInfIdentity(string Name, string Sha256);
+public sealed record DriverBackup(string DirectoryPath, string InfName, IReadOnlyList<DriverBackupFile> Files, DateTime CreatedUtc)
+{
+    // Omit the property for pre-0.13.1 backups so their original manifest bytes still verify.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DriverInfIdentity? OriginalInf { get; init; }
+}
 public sealed record DriverInstallResult(DriverOffer Offer, DriverDevice Before, DriverDevice? After,
     DriverBackup? Backup, DriverActionResult Result, DateTime StartedUtc, DateTime CompletedUtc);
 public sealed record DriverRollbackResult(DriverDevice Before, DriverDevice? After,
@@ -36,7 +42,7 @@ public interface IDriverPackageSession : IDisposable
 {
     DriverOffer Offer { get; }
     DriverActionResult Download(bool acceptLicense);
-    DriverActionResult Install();
+    DriverActionResult Install(Action authorizeStart);
 }
 
 /// <summary>Fixture boundary. Production uses only Windows inventory, Windows Update and native rollback.</summary>
@@ -49,5 +55,5 @@ public interface IDriverUpdateBackend
     IDriverPackageSession OpenUpdate(DriverOffer expected);
     DriverBackup Export(DriverDevice expected, string backupRoot);
     bool VerifyBackup(DriverBackup backup);
-    DriverActionResult Rollback(DriverDevice expected, nint parentWindow);
+    DriverActionResult Rollback(DriverDevice expected, nint parentWindow, Action authorizeStart);
 }

@@ -404,6 +404,9 @@ Test("keep domains normalize safely and respect label boundaries", folder =>
     // Exact-only hosts must not match siblings or subdomains.
     Assert(CookieKeepList.Matches("localhost", domains) && !CookieKeepList.Matches("sub.localhost", domains), "Single-label keep matched too broadly");
     Assert(CookieKeepList.Matches("127.0.0.1", domains) && !CookieKeepList.Matches("127.0.0.2", domains), "IP keep matched too broadly");
+    var ipv6 = CookieKeepList.Normalize(["2001:0db8:0:0:0:0:0:1", "[2001:db8::1]"]);
+    Assert(ipv6.Single() == "2001:db8::1" && CookieKeepList.Matches("[2001:DB8::1]", ipv6) &&
+        !CookieKeepList.Matches("[2001:db8::2]", ipv6), "Equivalent IPv6 hosts must match exactly.");
     foreach (var invalid in new[] { "https://example.com", "*.example.com", "example.com:443", "bad..com", "example.com/' OR 1=1", "[::zz]" })
     {
         var refused = false;
@@ -430,9 +433,10 @@ Test("kept cookies and partition data survive " + family, folder =>
             BrowserFixture.Execute(db, "INSERT INTO moz_cookies(id,host,name,value,path,originAttributes) VALUES(3,'.other.invalid','tracking','remove','/','')");
         else
             BrowserFixture.Execute(db, "INSERT INTO cookies(creation_utc,host_key,name,value,encrypted_value,path,expires_utc,is_secure,is_httponly,last_access_utc,top_frame_site_key) VALUES(5,'login.fixture.invalid','partition','',X'112233','/',999999999,1,1,2,'https://partition.invalid')");
+        BrowserFixture.Execute(db, $"UPDATE {table} SET {hostColumn}='[2001:db8::1]' WHERE {hostColumn}='.fixture.invalid'");
         before = BrowserFixture.QuerySnapshot(db, $"SELECT * FROM {table} WHERE {hostColumn} != '.other.invalid' ORDER BY {hostColumn},name");
     }
-    var keep = new[] { "fixture.invalid" };
+    var keep = new[] { "fixture.invalid", "2001:0db8:0:0:0:0:0:1" };
     var engine = new BrowserPrivacyEngine();
     var scan = engine.Scan([fixture.Request with { KeepDomains = keep }], []);
     var candidate = Candidate(scan);
@@ -445,7 +449,7 @@ Test("kept cookies and partition data survive " + family, folder =>
         Assert(BrowserFixture.QuerySnapshot(db, $"SELECT * FROM {table} ORDER BY {hostColumn},name") == before, "Kept cookie bytes or partition metadata changed");
     }
     foreach (var file in protectedFiles) Assert(BrowserFixture.HashFile(file.Key) == file.Value, "Password/bookmark file changed");
-    var allKept = engine.Scan([fixture.Request with { KeepDomains = ["fixture.invalid"] }], []);
+    var allKept = engine.Scan([fixture.Request with { KeepDomains = ["fixture.invalid", "2001:db8::1"] }], []);
     Assert(Candidate(allKept).Records == 0 && Candidate(allKept).KeptRecords == 2, "All-kept preview incorrect");
     Assert(Clean(engine, allKept).RemovedRecords == 0, "All-kept cleanup removed records");
     var emptyKeep = Scan(engine, fixture);

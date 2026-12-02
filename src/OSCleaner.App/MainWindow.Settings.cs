@@ -41,8 +41,10 @@ public partial class MainWindow
         try { if (dialog.ShowDialog(this) != true) return; }
         finally { _dialogOpen = false; }
         PortableSettings imported;
+        string replacementRevision;
         try
         {
+            replacementRevision = PortableSettingsStore.CaptureReplacementRevision(_dataFolder);
             var info = new FileInfo(dialog.FileName);
             if (info.Length > PortableSettings.MaximumBytes) throw new InvalidDataException("The settings file exceeds the supported size.");
             imported = PortableSettings.Parse(File.ReadAllText(dialog.FileName));
@@ -56,6 +58,7 @@ public partial class MainWindow
             $"Daily at {imported.ScheduleTime} while ForgeSweeper is open · {(imported.AutoClean ? "permanently clean default cache categories" : "scan only")}";
         if (!Confirm($"Replace the current cleaning preferences and cookie keep lists with this file?\n\n" +
             $"Excluded paths: {imported.ExcludedPaths.Length:N0}\nCookie keep lists: {imported.CookieKeepLists.Count:N0}\n\n" +
+            $"Cache review prompt: {(imported.CleanupPromptMiB == 0 ? "Off" : imported.CleanupPromptMiB + " MiB")}\n" +
             $"Schedule: {schedule}\n\n" +
             "Existing preferences and keep lists in the portable Data folder will be replaced. The previous settings file will be retained as a .bak copy.",
             "Import settings")) return;
@@ -65,14 +68,16 @@ public partial class MainWindow
         try
         {
             foreach (var exclusion in imported.ExcludedPaths) ValidateExclusion(exclusion, requireExists: false);
-            var saved = PortableSettingsStore.ReplaceReviewed(_dataFolder, imported);
+            var saved = PortableSettingsStore.ReplaceReviewed(_dataFolder, imported, replacementRevision);
             _policyRevision = saved.Serialize();
             _policyUnreadable = false;
+            _canResetDamagedPolicy = false;
             ResetSettingsButton.Visibility = Visibility.Collapsed;
             var preferences = ToPreferences(saved);
             _preferences = preferences;
             AgeSelect.SelectedIndex = preferences.MinimumAgeHours == 168 ? 1 : 0;
             ExclusionsBox.Text = string.Join(Environment.NewLine, preferences.ExcludedPaths);
+            ApplyPromptSetting();
             MonitorEnabled.IsChecked = preferences.MonitorEnabled;
             ScheduleEnabled.IsChecked = preferences.ScheduleEnabled;
             ScheduleTime.Text = preferences.ScheduleTime;
@@ -88,17 +93,26 @@ public partial class MainWindow
 
     private void ResetSettingsClick(object sender, RoutedEventArgs e)
     {
-        if (_busy || !_policyUnreadable || !Confirm("Reset exclusions and cookie keep lists to empty and disable scheduling? The previous settings file will be preserved beside its replacement.", "Recover settings")) return;
+        if (_busy || !_canResetDamagedPolicy) return;
         try
         {
-            PortableSettingsStore.ReplaceReviewed(_dataFolder, ToPortableSettings(new(), new()));
+            var revision = PortableSettingsStore.CaptureReplacementRevision(_dataFolder);
+            // A different portable window may already have recovered this policy.
+            CheckCurrentPolicy();
+            if (!_canResetDamagedPolicy || !Confirm("Reset exclusions and cookie keep lists to empty and disable scheduling? The previous settings file will be preserved beside its replacement.", "Recover settings")) return;
+            PortableSettingsStore.ReplaceReviewed(_dataFolder, ToPortableSettings(new(), new()), revision,
+                () => ReadEffectiveSettings(migrate: false));
             LoadPreferences();
             InvalidateScan();
             RefreshBrowserProfiles();
             UpdateSchedule();
             StatusText.Text = "Defaults restored. Review your exclusions and kept sites before cleaning.";
         }
-        catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not restore settings"); }
+        catch (Exception ex)
+        {
+            CheckCurrentPolicy();
+            MessageBox.Show(this, ex.Message, "Could not restore settings");
+        }
     }
 
     private static Preferences ToPreferences(PortableSettings settings) => new()
@@ -106,6 +120,7 @@ public partial class MainWindow
         MinimumAgeHours = settings.MinimumAgeHours,
         ExcludedPaths = settings.ExcludedPaths,
         MonitorEnabled = settings.MonitorEnabled,
+        CleanupPromptMiB = settings.CleanupPromptMiB,
         ScheduleEnabled = settings.ScheduleEnabled,
         ScheduleTime = settings.ScheduleTime,
         AutoClean = settings.AutoClean
@@ -113,5 +128,6 @@ public partial class MainWindow
 
     private static PortableSettings ToPortableSettings(Preferences preferences, Dictionary<string, string[]> lists) =>
         new(PortableSettings.CurrentFormatVersion, preferences.MinimumAgeHours, preferences.ExcludedPaths,
-            preferences.MonitorEnabled, preferences.ScheduleEnabled, preferences.ScheduleTime, preferences.AutoClean, lists);
+            preferences.MonitorEnabled, preferences.ScheduleEnabled, preferences.ScheduleTime, preferences.AutoClean, lists)
+        { CleanupPromptMiB = preferences.CleanupPromptMiB };
 }
